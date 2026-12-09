@@ -1,0 +1,12 @@
+canonical_name,pason_aliases,raw_unit_default,si_unit,conversion_to_si,min_physical_si,max_physical_si,required_for_mse,description
+timestamp,"Date/Time|Timestamp|TIME|DateTime",local_or_utc,UTC_ISO8601,pd.to_datetime(..., utc=True),,,False,UTC time-series observation timestamp (10-second nominal cadence in Utah FORGE Pason data)
+hole_depth_m,"Hole Depth (feet)|Hole Depth|DEPT|MD",ft,m,value * 0.3048,0.0,15000.0,False,Total measured hole depth drilled to date
+bit_depth_m,"Bit Depth (feet)|Bit Depth|DBTM",ft,m,value * 0.3048,0.0,15000.0,False,Current measured position of the drill bit along wellbore
+rop_m_s,"Rate Of Penetration (ft_per_hr)|Rate of Penetration|ROP (ft/hr)|ROP",ft/hr,m/s,value * 0.3048 / 3600.0,0.0,0.20,True,Instantaneous rate of penetration (valid 0 during non-drilling states)
+wob_n,"Weight on Bit (klbs)|Weight on Bit|WOB (klbs)|WOB",klbf,N,value * 4448.2216152605,0.0,1000000.0,True,Surface-measured axial weight applied to the drill bit
+rpm_rev_min,"Rotary RPM (RPM)|Rotary RPM|Top Drive RPM|RPM",rev/min,rev/min,value * 1.0,0.0,400.0,True,Surface rotary / top-drive rotational speed (converted to rad/s inside MSE equation)
+torque_nm,"Convertible Torque (kft_lb)|Surface Torque (kft-lb)|Rotary Torque|Torque",kft_lbf,N*m,value * 1355.8179483314,0.0,150000.0,True,Surface rotary / top-drive torque
+spp_pa,"Standpipe Pressure (psi)|Differential Pressure (psi)|SPP",psi,Pa,value * 6894.757293168,0.0,70000000.0,False,Standpipe circulating mud pressure
+hook_load_n,"Hook Load (klbs)|Hookload|HKLD",klbf,N,value * 4448.2216152605,0.0,5000000.0,False,Total axial load suspended from the hook / top drive
+flow_in_m3_s,"Total Pump Output (gal_per_min)|Flow In (gpm)|Pump Flow",gpm,m^3/s,value * 0.0000630901964,0.0,0.25,False,Volumetric drilling fluid circulation rate entering standpipe
+bit_diameter_m,"Hole Diameter (in)|Bit Diameter (in)|Bit Size (in)",in,m,value * 0.0254,0.05,1.0,True,"Active wellbore / drill bit diameter across sections (22.0, 14.75, 9.5, and 8.75 in in Utah FORGE 16B)"
