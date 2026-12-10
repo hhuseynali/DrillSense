@@ -142,7 +142,7 @@ def _downsample_sparkline(series: pd.Series, n_pts: int = 36) -> list[float] | N
     return [round(float(v), 4) for v in clean.iloc[::step].head(n_pts)]
 
 
-def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 2500) -> go.Figure:
+def _build_timeline_figure(df: pd.DataFrame, max_points: int = 2500) -> go.Figure:
     """Burucu moment, ROP və səth MSE proksisi üzrə şəffaf fonlu 3-panelli qrafik."""
     if len(df) > max_points:
         step = max(1, len(df) // max_points)
@@ -156,11 +156,11 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
         rows=3,
         cols=1,
         shared_xaxes=True,
-        vertical_spacing=0.07,
+        vertical_spacing=0.13,
         subplot_titles=(
-            "Səth burucu momenti vs. fizika gözləntisi (kN·m)",
-            "Qazma sürəti — ROP vs. fizika gözləntisi (m/saat)",
-            "Səthdən hesablanan MSE proksisi (MPa, loqarifmik) və davamlı anomaliya siqnalları",
+            "1. Səth burucu momenti (kN·m)",
+            "2. Qazma sürəti — ROP (m/saat)",
+            "3. Səth MSE proksisi (MPa, loq.) və anomaliyalar",
         ),
     )
 
@@ -170,7 +170,7 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
         go.Scatter(
             x=x_vals,
             y=plot_df["torque_nm"] * 1e-3,
-            name="Faktiki moment (kN·m)",
+            name="Moment",
             line={"color": "#0284C7", "width": 1.5},
         ),
         row=1,
@@ -181,7 +181,7 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
             go.Scatter(
                 x=x_vals,
                 y=plot_df["torque_expected_nm"] * 1e-3,
-                name="Gözlənilən moment (kN·m)",
+                name="Moment (gözl.)",
                 line={"color": "#059669", "width": 1.4, "dash": "dash"},
             ),
             row=1,
@@ -192,7 +192,7 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
         go.Scatter(
             x=x_vals,
             y=plot_df["rop_m_s"] * 3600.0,
-            name="Faktiki ROP (m/saat)",
+            name="ROP",
             line={"color": "#7C3AED", "width": 1.5},
         ),
         row=2,
@@ -203,7 +203,7 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
             go.Scatter(
                 x=x_vals,
                 y=plot_df["rop_expected_m_s"] * 3600.0,
-                name="Gözlənilən ROP (m/saat)",
+                name="ROP (gözl.)",
                 line={"color": "#EA580C", "width": 1.4, "dash": "dash"},
             ),
             row=2,
@@ -214,7 +214,7 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
         go.Scatter(
             x=x_vals,
             y=plot_df["mse_surface_proxy_mpa"],
-            name="Səth MSE proksisi (MPa)",
+            name="MSE proksisi",
             line={"color": "#0F766E", "width": 1.5},
             fill="tozeroy",
             fillcolor="rgba(15, 118, 110, 0.08)",
@@ -231,7 +231,7 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
                 x=ax,
                 y=ay,
                 mode="markers",
-                name="Davamlı anomaliya siqnalı",
+                name="Anomaliya",
                 marker={"color": "#DC2626", "size": 7, "symbol": "diamond"},
             ),
             row=3,
@@ -242,14 +242,21 @@ def _build_timeline_figure(df: pd.DataFrame, title_text: str, max_points: int = 
     fig.update_xaxes(showgrid=True, gridcolor=grid_color)
     fig.update_yaxes(showgrid=True, gridcolor=grid_color)
     fig.update_yaxes(type="log", row=3, col=1)
+    fig.update_annotations(font={"size": 13}, x=0.0, xanchor="left", yshift=10)
     fig.update_layout(
-        height=690,
-        title_text=title_text,
+        height=780,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         hovermode="x unified",
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0},
-        margin={"l": 45, "r": 25, "t": 90, "b": 40},
+        legend={
+            "orientation": "h",
+            "yanchor": "top",
+            "y": -0.09,
+            "xanchor": "center",
+            "x": 0.5,
+            "font": {"size": 11},
+        },
+        margin={"l": 48, "r": 18, "t": 44, "b": 110},
     )
     return fig
 
@@ -379,10 +386,9 @@ def _render_overview_view(bundle: PipelineBundle) -> None:
                 )
 
     with st.container(border=True):
-        fig = _build_timeline_figure(
-            scored,
-            title_text=f"Telemetriya və səth MSE proksisi zaman xətti — {bundle.model_label}",
-        )
+        st.subheader("Telemetriya və səth MSE proksisi zaman xətti", icon=":material/show_chart:")
+        st.caption(bundle.model_label)
+        fig = _build_timeline_figure(scored)
         st.plotly_chart(
             fig,
             width="stretch",
@@ -522,11 +528,9 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
             )
 
         with st.container(border=True):
-            fig = _build_timeline_figure(
-                win_df,
-                title_text=f"Təkrar oynatma pəncərəsi [{start_idx:,} : {cursor:,}] — {st_name}",
-                max_points=1200,
-            )
+            st.subheader(f"Təkrar oynatma pəncərəsi [{start_idx:,} : {cursor:,}]", icon=":material/timeline:")
+            st.caption(f"Cari əməliyyat vəziyyəti: {st_name}")
+            fig = _build_timeline_figure(win_df, max_points=1200)
             st.plotly_chart(
                 fig,
                 width="stretch",
