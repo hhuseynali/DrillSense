@@ -19,7 +19,9 @@ DrillSense/
 ├── LICENSE                           # MIT License
 ├── pyproject.toml                    # Package & pytest configuration
 ├── requirements.txt                  # 8 GB RAM-friendly Python dependencies
+├── requirements-deploy.txt           # Lean cloud runtime dependencies for Render
 ├── requirements-lock.txt             # Exact pinned environment lockfile
+├── render.yaml                       # 1-click Render Blueprint deployment config
 ├── dashboard/
 │   └── app.py                        # Week 3 Streamlit Replay Dashboard + CSV export
 ├── data/
@@ -87,9 +89,19 @@ python -m venv .venv
 # 4. Run Week 2 Experiments A–D (requires processed Parquet)
 .\.venv\Scripts\python.exe scripts\run_week2_experiments.py
 
-# 5. Launch interactive Streamlit Replay Dashboard
+# 5. Launch interactive Streamlit Replay Dashboard (Azerbaijani UI)
 .\.venv\Scripts\streamlit.exe run dashboard\app.py
 ```
+
+---
+
+## Deploy to Render (Free Cloud Hosting)
+
+DrillSense includes `render.yaml`, `requirements-deploy.txt`, and a real 25,000-row Utah FORGE Well 16B(78)-32 cloud sample (`data/sample/utah_forge_16B_cloud_sample.parquet`, `0.84 MB`) for 1-click deployment on Render's Free Tier:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hhuseynali/DrillSense)
+
+Or open directly: `https://render.com/deploy?repo=https://github.com/hhuseynali/DrillSense`
 
 ---
 

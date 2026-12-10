@@ -50,19 +50,22 @@ def test_end_to_end_pipeline_supports_all_models(model_key: str) -> None:
         target_val_alert_rate=0.05,
         min_consecutive=3,
         max_lof_fit_samples=500,
+        lang="az",
     )
     assert len(bundle.scored_df) > 0
     assert "anomaly_kept" in bundle.scored_df.columns
+    assert "sensor_qa_flag" in bundle.scored_df.columns
     assert bundle.metrics["n_rows"] == len(bundle.scored_df)
     assert bundle.audit.n_rows == len(df_si)
 
 
 def test_streamlit_dashboard_renders_without_exception(monkeypatch: pytest.MonkeyPatch) -> None:
     app_path = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
-    # Keep AppTest fast by pointing DEFAULT_PARQUET to a nonexistent path so fallback 300-row sample runs
+    # Keep AppTest fast by pointing both local & cloud Parquet paths to nonexistent paths
     import dashboard.app as dash_mod
 
     monkeypatch.setattr(dash_mod, "DEFAULT_PARQUET", Path("nonexistent_for_fast_test.parquet"))
+    monkeypatch.setattr(dash_mod, "CLOUD_SAMPLE_PARQUET", Path("nonexistent_cloud_for_fast_test.parquet"))
     at = AppTest.from_file(str(app_path), default_timeout=20)
     at.run()
     assert not at.exception

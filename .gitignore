@@ -27,6 +27,8 @@ data/processed/*
 # Large binary / tabular data files outside tracked metadata
 *.parquet
 *.zip
+!data/sample/
+!data/sample/utah_forge_16B_cloud_sample.parquet
 
 # Pytest / coverage
 .pytest_cache/

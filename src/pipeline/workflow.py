@@ -58,6 +58,13 @@ MODEL_LABELS: dict[str, str] = {
     "exp_a": "Exp A — Unconditioned raw + Isolation Forest",
 }
 
+MODEL_LABELS_AZ: dict[str, str] = {
+    "exp_c": "Exp C — Vəziyyətə uyğun + Fizika + Isolation Forest",
+    "exp_d1": "Exp D1 — Vəziyyətə uyğun + Fizika + LOF",
+    "exp_d0": "Exp D0 — Vəziyyətə uyğun + Fizika + Robust MAD",
+    "exp_a": "Exp A — Xam parametrlər + Isolation Forest",
+}
+
 
 @dataclass
 class PipelineBundle:
@@ -108,6 +115,7 @@ def run_drillsense_pipeline(
     min_consecutive: int = 3,
     max_lof_fit_samples: int = 15_000,
     eval_partition: str = "val_and_test",
+    lang: str = "en",
 ) -> PipelineBundle:
     """Run cleaning, rig-state classification, physics features, ML scoring, and explainability.
 
@@ -224,7 +232,8 @@ def run_drillsense_pipeline(
         driver_col="primary_driver",
     )
     refs = compute_state_reference_stats(train_df)
-    explained_events_df = explain_anomaly_events(scored, events_df, reference_stats=refs, top_k=30)
+    explained_events_df = explain_anomaly_events(scored, events_df, reference_stats=refs, top_k=30, lang=lang)
+    labels_map = MODEL_LABELS_AZ if lang == "az" else MODEL_LABELS
 
     return PipelineBundle(
         scored_df=scored,
@@ -234,5 +243,5 @@ def run_drillsense_pipeline(
         audit=audit,
         state_summary=state_summary,
         model_key=model_key,
-        model_label=MODEL_LABELS[model_key],
+        model_label=labels_map[model_key],
     )

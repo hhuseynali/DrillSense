@@ -2,6 +2,7 @@
 
 from src.pipeline.workflow import (
     MODEL_LABELS,
+    MODEL_LABELS_AZ,
     PHYSICS_FEATURES,
     RAW_FEATURES,
     PipelineBundle,
@@ -11,6 +12,7 @@ from src.pipeline.workflow import (
 
 __all__ = [
     "MODEL_LABELS",
+    "MODEL_LABELS_AZ",
     "PHYSICS_FEATURES",
     "RAW_FEATURES",
     "PipelineBundle",
