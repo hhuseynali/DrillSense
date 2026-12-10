@@ -79,6 +79,7 @@ class PipelineBundle:
     state_summary: pd.DataFrame
     model_key: str
     model_label: str
+    reference_stats: dict[str, dict[str, float]]
 
 
 def load_enriched_or_csv(
@@ -245,4 +246,5 @@ def run_drillsense_pipeline(
         state_summary=state_summary,
         model_key=model_key,
         model_label=labels_map[model_key],
+        reference_stats=refs,
     )

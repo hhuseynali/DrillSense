@@ -22,6 +22,7 @@ from src.i18n import (
     SUPPORTED_LANGUAGES,
     tr,
 )
+from src.explainability import explain_anomaly_events
 from src.pipeline import (
     PipelineBundle,
     load_enriched_or_csv,
@@ -65,7 +66,9 @@ def _init_session_state() -> None:
         "replay_playing": False,
         "last_data_sig": None,
         "ui_lang": "az",
+        "last_valid_lang": "az",
         "ui_theme": "dark",
+        "last_valid_theme": "dark",
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -74,28 +77,42 @@ def _init_session_state() -> None:
 
 def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
     """Apply crisp 1-click Dark or Light palette and return (plotly_font_color, plotly_grid_color)."""
+    native_theme = getattr(getattr(st.context, "theme", None), "type", None) or "dark"
+    invert_canvas = theme_mode != native_theme
+    canvas_invert_css = (
+        """
+        [data-testid="stMetricChart"],
+        [data-testid="stDataFrame"] {
+            filter: invert(0.92) hue-rotate(180deg);
+            border-radius: 6px;
+        }
+        """
+        if invert_canvas
+        else ""
+    )
+
     if theme_mode == "light":
         st.html(
-            """
+            f"""
             <style>
-            :root { color-scheme: light; }
-            .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {
+            :root {{ color-scheme: light; }}
+            .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {{
                 background-color: #F8FAFC !important;
                 color: #0F172A !important;
-            }
-            [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
+            }}
+            [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
                 background-color: #EFF4F8 !important;
                 color: #0F172A !important;
                 border-right: 1px solid #CBD5E1 !important;
-            }
+            }}
             [data-testid="stSidebar"] p,
             [data-testid="stSidebar"] span,
             [data-testid="stSidebar"] label,
             [data-testid="stSidebar"] h1,
             [data-testid="stSidebar"] h2,
-            [data-testid="stSidebar"] h3 {
+            [data-testid="stSidebar"] h3 {{
                 color: #0F172A !important;
-            }
+            }}
             [data-testid="stMain"] h1,
             [data-testid="stMain"] h2,
             [data-testid="stMain"] h3,
@@ -103,104 +120,129 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             [data-testid="stMain"] p,
             [data-testid="stMain"] label,
             [data-testid="stMain"] [data-testid="stMetricValue"],
-            [data-testid="stMain"] [data-testid="stMetricLabel"] {
+            [data-testid="stMain"] [data-testid="stMetricLabel"] {{
                 color: #0F172A !important;
-            }
-            [data-testid="stVerticalBlockBorderWrapper"] {
+            }}
+            [data-testid="stVerticalBlockBorderWrapper"] {{
                 background-color: #FFFFFF !important;
                 border-color: #CBD5E1 !important;
-            }
-            [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
+            }}
+            [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {{
                 background-color: #FFFFFF !important;
                 border-color: #CBD5E1 !important;
-            }
-            /* Segmented controls (React Aria in Streamlit 1.68) */
+            }}
+            /* Segmented controls & pills (React Aria in Streamlit 1.68) */
             button[data-variant="segmented_control"],
-            button[data-variant="segmented_control"][role="radio"] {
+            button[data-variant="segmented_control"][role="radio"],
+            button[data-variant="pills"],
+            button[data-variant="pills"][role="checkbox"] {{
                 background-color: #E2E8F0 !important;
                 color: #0F172A !important;
                 border-color: #CBD5E1 !important;
-            }
+            }}
             button[data-variant="segmented_control"] *,
-            button[data-variant="segmented_control"][role="radio"] * {
+            button[data-variant="segmented_control"][role="radio"] *,
+            button[data-variant="pills"] *,
+            button[data-variant="pills"][role="checkbox"] * {{
                 color: #0F172A !important;
-            }
+            }}
             button[data-variant="segmented_control"][aria-checked="true"],
-            button[data-variant="segmented_control"][data-selected="true"] {
+            button[data-variant="segmented_control"][data-selected="true"],
+            button[data-variant="pills"][aria-checked="true"],
+            button[data-variant="pills"][data-selected="true"] {{
                 background-color: #0F766E !important;
                 color: #FFFFFF !important;
                 border-color: #0F766E !important;
-            }
+            }}
             button[data-variant="segmented_control"][aria-checked="true"] *,
-            button[data-variant="segmented_control"][data-selected="true"] * {
+            button[data-variant="segmented_control"][data-selected="true"] *,
+            button[data-variant="pills"][aria-checked="true"] *,
+            button[data-variant="pills"][data-selected="true"] * {{
                 color: #FFFFFF !important;
-            }
-            /* Metric delta pills & sparklines (invert once on stMetricChart only) */
-            [data-testid="stMetricDelta"] {
+            }}
+            /* Buttons & download buttons */
+            [data-testid="stBaseButton-secondary"],
+            [data-testid="stDownloadButton"] button {{
+                background-color: #E2E8F0 !important;
+                color: #0F172A !important;
+                border-color: #CBD5E1 !important;
+            }}
+            [data-testid="stBaseButton-secondary"] *,
+            [data-testid="stDownloadButton"] button * {{
+                color: #0F172A !important;
+            }}
+            /* Metric delta pills & canvas charts/tables */
+            [data-testid="stMetricDelta"] {{
                 background-color: #E2E8F0 !important;
                 color: #334155 !important;
-            }
-            [data-testid="stMetricDelta"] * {
+            }}
+            [data-testid="stMetricDelta"] * {{
                 color: #334155 !important;
-            }
-            [data-testid="stMetricChart"] {
-                filter: invert(0.92) hue-rotate(180deg);
-                border-radius: 6px;
-            }
-            /* File uploader & inputs */
-            [data-testid="stFileUploaderDropzone"] {
+            }}
+            {canvas_invert_css}
+            /* File uploader & inputs & dropdowns */
+            [data-testid="stFileUploaderDropzone"] {{
                 background-color: #FFFFFF !important;
                 border-color: #CBD5E1 !important;
                 color: #0F172A !important;
-            }
+            }}
             [data-testid="stFileUploaderDropzone"] small,
-            [data-testid="stFileUploaderDropzone"] span {
+            [data-testid="stFileUploaderDropzone"] span {{
                 color: #334155 !important;
-            }
+            }}
             [data-testid="stFileUploaderDropzone"] button,
-            [data-testid="stNumberInput"] button {
+            [data-testid="stNumberInput"] button {{
                 background-color: #E2E8F0 !important;
                 color: #0F172A !important;
                 border-color: #CBD5E1 !important;
-            }
+            }}
             [data-baseweb="select"] > div,
             [data-baseweb="input"] > div,
             [data-testid="stNumberInputContainer"],
-            [data-testid="stNumberInputContainer"] input {
+            [data-testid="stNumberInputContainer"] input {{
                 background-color: #FFFFFF !important;
                 color: #0F172A !important;
                 border-color: #CBD5E1 !important;
-            }
-            code {
+            }}
+            [data-baseweb="popover"],
+            [role="listbox"],
+            [role="option"] {{
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+            }}
+            [role="option"]:hover {{
+                background-color: #E2E8F0 !important;
+            }}
+            code {{
                 background-color: #E2E8F0 !important;
                 color: #0F172A !important;
-            }
+            }}
             </style>
             """
         )
         return "#0F172A", "rgba(100, 116, 139, 0.22)"
 
     st.html(
-        """
+        f"""
         <style>
-        :root { color-scheme: dark; }
-        .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {
+        :root {{ color-scheme: dark; }}
+        .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {{
             background-color: #0B1120 !important;
             color: #F1F5F9 !important;
-        }
-        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
+        }}
+        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
             background-color: #070B14 !important;
             color: #F1F5F9 !important;
             border-right: 1px solid #26334D !important;
-        }
+        }}
         [data-testid="stSidebar"] p,
         [data-testid="stSidebar"] span,
         [data-testid="stSidebar"] label,
         [data-testid="stSidebar"] h1,
         [data-testid="stSidebar"] h2,
-        [data-testid="stSidebar"] h3 {
+        [data-testid="stSidebar"] h3 {{
             color: #F1F5F9 !important;
-        }
+        }}
         [data-testid="stMain"] h1,
         [data-testid="stMain"] h2,
         [data-testid="stMain"] h3,
@@ -208,22 +250,63 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         [data-testid="stMain"] p,
         [data-testid="stMain"] label,
         [data-testid="stMain"] [data-testid="stMetricValue"],
-        [data-testid="stMain"] [data-testid="stMetricLabel"] {
+        [data-testid="stMain"] [data-testid="stMetricLabel"] {{
             color: #F1F5F9 !important;
-        }
-        [data-testid="stVerticalBlockBorderWrapper"] {
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"] {{
             background-color: #131C31 !important;
             border-color: #26334D !important;
-        }
-        [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
+        }}
+        [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {{
             background-color: #0F172A !important;
             border-color: #26334D !important;
-        }
-        [data-baseweb="select"] > div, [data-baseweb="input"] > div {
+        }}
+        button[data-variant="segmented_control"],
+        button[data-variant="segmented_control"][role="radio"],
+        button[data-variant="pills"],
+        button[data-variant="pills"][role="checkbox"] {{
+            background-color: #131C31 !important;
+            color: #E2E8F0 !important;
+            border-color: #26334D !important;
+        }}
+        button[data-variant="segmented_control"][aria-checked="true"],
+        button[data-variant="segmented_control"][data-selected="true"],
+        button[data-variant="pills"][aria-checked="true"],
+        button[data-variant="pills"][data-selected="true"] {{
+            background-color: #14B8A6 !important;
+            color: #042F2E !important;
+            border-color: #14B8A6 !important;
+        }}
+        button[data-variant="segmented_control"][aria-checked="true"] *,
+        button[data-variant="segmented_control"][data-selected="true"] *,
+        button[data-variant="pills"][aria-checked="true"] *,
+        button[data-variant="pills"][data-selected="true"] * {{
+            color: #042F2E !important;
+        }}
+        [data-testid="stBaseButton-secondary"],
+        [data-testid="stDownloadButton"] button {{
             background-color: #131C31 !important;
             color: #F1F5F9 !important;
             border-color: #26334D !important;
-        }
+        }}
+        {canvas_invert_css}
+        [data-baseweb="select"] > div,
+        [data-baseweb="input"] > div,
+        [data-testid="stNumberInputContainer"],
+        [data-testid="stNumberInputContainer"] input {{
+            background-color: #131C31 !important;
+            color: #F1F5F9 !important;
+            border-color: #26334D !important;
+        }}
+        [data-baseweb="popover"],
+        [role="listbox"],
+        [role="option"] {{
+            background-color: #131C31 !important;
+            color: #F1F5F9 !important;
+        }}
+        [role="option"]:hover {{
+            background-color: #1E293B !important;
+        }}
         </style>
         """
     )
@@ -289,7 +372,6 @@ def cached_run_pipeline(
     val_alert_rate: float,
     min_consecutive: int,
     eval_partition: str,
-    lang: str,
 ) -> PipelineBundle:
     _ = data_sig
     return run_drillsense_pipeline(
@@ -298,6 +380,26 @@ def cached_run_pipeline(
         target_val_alert_rate=val_alert_rate,
         min_consecutive=min_consecutive,
         eval_partition=eval_partition,
+        lang="en",
+    )
+
+
+@st.cache_data(show_spinner=False)
+def cached_explain_events(
+    data_sig: str,
+    model_key: str,
+    val_alert_rate: float,
+    min_consecutive: int,
+    eval_partition: str,
+    lang: str,
+    _bundle: PipelineBundle,
+) -> pd.DataFrame:
+    _ = (data_sig, model_key, val_alert_rate, min_consecutive, eval_partition)
+    return explain_anomaly_events(
+        _bundle.scored_df,
+        _bundle.events_df,
+        reference_stats=_bundle.reference_stats,
+        top_k=30,
         lang=lang,
     )
 
@@ -605,21 +707,37 @@ def _render_sidebar() -> dict:
         st.logo(str(LOGO_PATH), icon_image=str(ICON_PATH), size="large")
 
     with st.sidebar:
-        cur_lang = st.session_state.get("ui_lang", "az")
+        cur_lang = st.session_state.get("ui_lang") or st.session_state.get("last_valid_lang", "az")
         st.header(f":material/palette: {tr(cur_lang, 'sb_appearance')}")
-        lang = st.segmented_control(
-            tr(cur_lang, "sb_lang"),
+        st.caption(tr(cur_lang, "sb_lang"))
+        lang_choice = st.segmented_control(
+            "Language",
             options=list(SUPPORTED_LANGUAGES),
             format_func=lambda c: LANGUAGE_LABELS.get(c, c.upper()),
+            label_visibility="collapsed",
             key="ui_lang",
-        ) or "az"
+        )
+        if lang_choice is None:
+            lang = st.session_state.get("last_valid_lang", "az")
+            st.session_state["ui_lang"] = lang
+        else:
+            lang = lang_choice
+            st.session_state["last_valid_lang"] = lang
 
-        theme_mode = st.segmented_control(
-            tr(lang, "sb_theme"),
+        st.caption(tr(lang, "sb_theme"))
+        theme_choice = st.segmented_control(
+            "Theme",
             options=["dark", "light"],
             format_func=lambda m: f":material/dark_mode: {tr(lang, 'theme_dark')}" if m == "dark" else f":material/light_mode: {tr(lang, 'theme_light')}",
+            label_visibility="collapsed",
             key="ui_theme",
-        ) or "dark"
+        )
+        if theme_choice is None:
+            theme_mode = st.session_state.get("last_valid_theme", "dark")
+            st.session_state["ui_theme"] = theme_mode
+        else:
+            theme_mode = theme_choice
+            st.session_state["last_valid_theme"] = theme_mode
 
         st.space("small")
         with st.container(border=True, gap="small"):
@@ -632,6 +750,7 @@ def _render_sidebar() -> dict:
             tr(lang, "sb_upload"),
             type=["csv"],
             help=tr(lang, "sb_upload_help"),
+            key="sb_csv_upload",
         )
         uploaded_bytes = uploaded_file.getvalue() if uploaded_file is not None else None
 
@@ -651,6 +770,7 @@ def _render_sidebar() -> dict:
             value=8.75,
             step=0.25,
             help=tr(lang, "sb_bit_help"),
+            key="sb_bit_input",
         )
 
         st.space("medium")
@@ -661,12 +781,14 @@ def _render_sidebar() -> dict:
             options=list(model_labels.keys()),
             format_func=lambda k: model_labels[k],
             index=0,
+            key="sb_model_select",
         )
         eval_partition = st.segmented_control(
             tr(lang, "sb_eval_win"),
             options=["val_and_test", "test_only"],
             format_func=lambda x: tr(lang, "eval_vt") if x == "val_and_test" else tr(lang, "eval_t"),
             default="val_and_test",
+            key="sb_eval_part",
         )
         val_alert_rate = st.slider(
             tr(lang, "sb_val_rate"),
@@ -675,6 +797,7 @@ def _render_sidebar() -> dict:
             value=0.05,
             step=0.01,
             help=tr(lang, "sb_val_help"),
+            key="sb_val_slider",
         )
         min_consecutive = st.slider(
             tr(lang, "sb_persist"),
@@ -683,6 +806,7 @@ def _render_sidebar() -> dict:
             value=3,
             step=1,
             help=tr(lang, "sb_persist_help"),
+            key="sb_persist_slider",
         )
 
         st.space("small")
@@ -734,6 +858,7 @@ def _render_overview_view(bundle: PipelineBundle, lang: str, font_color: str, gr
         options=["time", "depth"],
         format_func=lambda x: tr(lang, "chart_mode_time") if x == "time" else tr(lang, "chart_mode_depth"),
         default="time",
+        key="overview_chart_mode",
     )
     st.space("small")
 
@@ -909,10 +1034,14 @@ def _render_replay_view(bundle: PipelineBundle, lang: str, font_color: str, grid
     _replay_fragment()
 
 
-def _render_explain_and_export_view(bundle: PipelineBundle, lang: str) -> None:
+def _render_explain_and_export_view(
+    bundle: PipelineBundle,
+    lang: str,
+    explained_events: pd.DataFrame | None = None,
+) -> None:
     st.subheader(tr(lang, "alerts_hdr"), icon=":material/fact_check:")
     st.space("small")
-    explained = bundle.explained_events_df
+    explained = explained_events if explained_events is not None else bundle.explained_events_df
     state_map = STATE_LABELS_BY_LANG.get(lang, {})
 
     c1, c2 = st.columns(2, gap="medium")
@@ -950,6 +1079,7 @@ def _render_explain_and_export_view(bundle: PipelineBundle, lang: str) -> None:
         default=avail_states,
         selection_mode="multi",
         format_func=lambda s: state_map.get(s, s),
+        key="alerts_state_pills",
     )
     filtered = explained[explained["operational_state"].astype(str).isin(selected_states or avail_states)].copy()
 
@@ -1072,7 +1202,18 @@ def main() -> None:
         val_alert_rate=cfg["val_alert_rate"],
         min_consecutive=cfg["min_consecutive"],
         eval_partition=cfg["eval_partition"],
+    )
+    explained_events = cached_explain_events(
+        data_sig=data_sig,
+        model_key=cfg["model_key"],
+        val_alert_rate=cfg["val_alert_rate"],
+        min_consecutive=cfg["min_consecutive"],
+        eval_partition=cfg["eval_partition"],
         lang=lang,
+        _bundle=bundle,
+    )
+    model_label = MODEL_LABELS_BY_LANG.get(lang, MODEL_LABELS_BY_LANG["en"]).get(
+        cfg["model_key"], bundle.model_label
     )
 
     max_depth = float(df_si["hole_depth_m"].max()) if "hole_depth_m" in df_si.columns else 0.0
@@ -1090,7 +1231,7 @@ def main() -> None:
             st.caption(tr(lang, "hero_caption"))
             with st.container(horizontal=True, gap="small"):
                 st.badge(f"{source_label} ({len(df_si):,})", icon=":material/database:", color="blue")
-                st.badge(bundle.model_label, icon=":material/model_training:", color="green")
+                st.badge(model_label, icon=":material/model_training:", color="green")
                 st.badge(tr(lang, "badge_si"), icon=":material/straighten:", color="gray")
                 st.badge(tr(lang, "badge_proto"), icon=":material/science:", color="orange")
         with hero_right:
@@ -1115,7 +1256,7 @@ def main() -> None:
     elif view_key == "replay":
         _render_replay_view(bundle, lang, font_color, grid_color)
     elif view_key == "alerts":
-        _render_explain_and_export_view(bundle, lang)
+        _render_explain_and_export_view(bundle, lang, explained_events=explained_events)
     else:
         _render_experiments_and_audit_view(bundle, lang)
 
