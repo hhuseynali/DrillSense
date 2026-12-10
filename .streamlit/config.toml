@@ -110,14 +110,14 @@ dataframeHeaderBackgroundColor = "#162036"
 dataframeHeaderTextColor = "#E2E8F0"
 
 [theme.light.sidebar]
-backgroundColor = "#0F172A"
-secondaryBackgroundColor = "#1E293B"
-codeBackgroundColor = "#1E293B"
-textColor = "#F8FAFC"
-codeTextColor = "#E2E8F0"
-borderColor = "#334155"
-primaryColor = "#0D9488"
-linkColor = "#5EEAD4"
+backgroundColor = "#EFF4F8"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#E2E8F0"
+textColor = "#0F172A"
+codeTextColor = "#1E293B"
+borderColor = "#CBD5E1"
+primaryColor = "#0F766E"
+linkColor = "#0F766E"
 
 [theme.dark.sidebar]
 backgroundColor = "#070B14"

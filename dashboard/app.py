@@ -344,19 +344,68 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
                 background: #0F766E !important;
                 border-color: #0F766E !important;
             }}
-            [data-testid="stMain"] span.isBadge,
-            [data-testid="stMain"] [data-testid="stMarkdownBadge"],
-            .st-key-ds_hero_badges [data-testid="stMarkdownContainer"] p > span,
-            [class*="st-key-ds_alert_badges_"] [data-testid="stMarkdownContainer"] p > span {{
-                background-color: #EEF2F6 !important;
-                color: #0F172A !important;
-                border: 1px solid #CBD5E1 !important;
+            .ds-badge-row {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                margin-top: 0.35rem;
             }}
-            [data-testid="stMain"] span.isBadge *,
-            [data-testid="stMain"] [data-testid="stMarkdownBadge"] *,
-            .st-key-ds_hero_badges [data-testid="stMarkdownContainer"] p > span *,
-            [class*="st-key-ds_alert_badges_"] [data-testid="stMarkdownContainer"] p > span * {{
-                color: #0F172A !important;
+            .ds-badge {{
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 11px;
+                border-radius: 999px;
+                font-size: 0.80rem;
+                font-weight: 600;
+                line-height: 1.3;
+                white-space: nowrap;
+            }}
+            .ds-badge svg {{
+                width: 14px;
+                height: 14px;
+                flex-shrink: 0;
+            }}
+            .ds-badge-blue {{
+                background-color: #EFF6FF !important;
+                border: 1px solid #93C5FD !important;
+                color: #1D4ED8 !important;
+            }}
+            .ds-badge-blue * {{
+                color: #1D4ED8 !important;
+            }}
+            .ds-badge-green {{
+                background-color: #ECFDF5 !important;
+                border: 1px solid #6EE7B7 !important;
+                color: #047857 !important;
+            }}
+            .ds-badge-green * {{
+                color: #047857 !important;
+            }}
+            .ds-badge-red {{
+                background-color: #FEF2F2 !important;
+                border: 1px solid #FCA5A5 !important;
+                color: #B91C1C !important;
+            }}
+            .ds-badge-red * {{
+                color: #B91C1C !important;
+            }}
+            .ds-badge-orange {{
+                background-color: #FFF7ED !important;
+                border: 1px solid #FDBA74 !important;
+                color: #C2410C !important;
+            }}
+            .ds-badge-orange * {{
+                color: #C2410C !important;
+            }}
+            .ds-badge-gray {{
+                background-color: #F1F5F9 !important;
+                border: 1px solid #CBD5E1 !important;
+                color: #334155 !important;
+            }}
+            .ds-badge-gray * {{
+                color: #334155 !important;
             }}
             [data-baseweb="popover"],
             [data-baseweb="menu"],
@@ -621,10 +670,126 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             background-color: #2DD4BF;
             display: inline-block;
         }}
+        .ds-badge-row {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-top: 0.35rem;
+        }}
+        .ds-badge {{
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.80rem;
+            font-weight: 600;
+            line-height: 1.3;
+            white-space: nowrap;
+        }}
+        .ds-badge svg {{
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }}
+        .ds-badge-blue {{
+            background-color: rgba(56, 189, 248, 0.14) !important;
+            border: 1px solid rgba(56, 189, 248, 0.36) !important;
+            color: #7DD3FC !important;
+        }}
+        .ds-badge-blue * {{
+            color: #7DD3FC !important;
+        }}
+        .ds-badge-green {{
+            background-color: rgba(16, 185, 129, 0.14) !important;
+            border: 1px solid rgba(52, 211, 153, 0.36) !important;
+            color: #6EE7B7 !important;
+        }}
+        .ds-badge-green * {{
+            color: #6EE7B7 !important;
+        }}
+        .ds-badge-red {{
+            background-color: rgba(244, 63, 94, 0.16) !important;
+            border: 1px solid rgba(251, 113, 133, 0.40) !important;
+            color: #FDA4AF !important;
+        }}
+        .ds-badge-red * {{
+            color: #FDA4AF !important;
+        }}
+        .ds-badge-orange {{
+            background-color: rgba(245, 158, 11, 0.16) !important;
+            border: 1px solid rgba(251, 191, 36, 0.40) !important;
+            color: #FCD34D !important;
+        }}
+        .ds-badge-orange * {{
+            color: #FCD34D !important;
+        }}
+        .ds-badge-gray {{
+            background-color: rgba(148, 163, 184, 0.14) !important;
+            border: 1px solid rgba(148, 163, 184, 0.32) !important;
+            color: #CBD5E1 !important;
+        }}
+        .ds-badge-gray * {{
+            color: #CBD5E1 !important;
+        }}
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{
+            background-color: rgba(16, 185, 129, 0.14) !important;
+            border: 1px solid rgba(52, 211, 153, 0.36) !important;
+        }}
+        [data-testid="stAlertContentSuccess"],
+        [data-testid="stAlertContentSuccess"] * {{
+            color: #6EE7B7 !important;
+        }}
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {{
+            background-color: rgba(244, 63, 94, 0.16) !important;
+            border: 1px solid rgba(251, 113, 133, 0.40) !important;
+        }}
+        [data-testid="stAlertContentError"],
+        [data-testid="stAlertContentError"] * {{
+            color: #FDA4AF !important;
+        }}
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {{
+            background-color: rgba(245, 158, 11, 0.16) !important;
+            border: 1px solid rgba(251, 191, 36, 0.40) !important;
+        }}
+        [data-testid="stAlertContentWarning"],
+        [data-testid="stAlertContentWarning"] * {{
+            color: #FCD34D !important;
+        }}
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {{
+            background-color: rgba(56, 189, 248, 0.14) !important;
+            border: 1px solid rgba(56, 189, 248, 0.36) !important;
+        }}
+        [data-testid="stAlertContentInfo"],
+        [data-testid="stAlertContentInfo"] * {{
+            color: #7DD3FC !important;
+        }}
         </style>
         """
     )
     return "#F1F5F9", "rgba(148, 163, 184, 0.22)"
+
+
+_BADGE_ICONS: dict[str, str] = {
+    "database": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>',
+    "model": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>',
+    "ruler": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/></svg>',
+    "science": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>',
+    "warning": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    "engineering": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+    "pulse": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+}
+
+
+def _render_semantic_badges(items: list[tuple[str, str, str]], theme_mode: str = "dark") -> None:
+    _ = theme_mode
+    chips = []
+    for label, color_key, icon_key in items:
+        svg = _BADGE_ICONS.get(icon_key, "")
+        safe_lbl = html.escape(str(label))
+        chips.append(f'<span class="ds-badge ds-badge-{color_key}">{svg}<span>{safe_lbl}</span></span>')
+    st.html(f'<div class="ds-badge-row">{"".join(chips)}</div>')
 
 
 @st.cache_data(show_spinner=False)
@@ -743,12 +908,19 @@ def _apply_clean_chart_layout(
         tickfont={"color": font_color},
         type="log" if log_y else "linear",
     )
+    is_light = font_color == "#0F172A"
+    hoverlabel = {
+        "bgcolor": "#FFFFFF" if is_light else "#0F172A",
+        "bordercolor": "#CBD5E1" if is_light else "#26334D",
+        "font": {"color": font_color, "size": 12},
+    }
     fig.update_layout(
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font={"color": font_color},
         hovermode="x unified",
+        hoverlabel=hoverlabel,
         legend={**_CHART_LEGEND, "font": {"size": 12, "color": font_color}},
         margin={"l": 58, "r": 24, "t": 18, "b": 78},
     )
@@ -1352,6 +1524,7 @@ def _render_explain_and_export_view(
     bundle: PipelineBundle,
     lang: str,
     explained_events: pd.DataFrame | None = None,
+    theme_mode: str = "dark",
 ) -> None:
     st.subheader(tr(lang, "alerts_hdr"), icon=":material/fact_check:")
     st.space("small")
@@ -1436,14 +1609,18 @@ def _render_explain_and_export_view(
     st.space("medium")
     st.subheader(tr(lang, "cards_hdr"), icon=":material/assignment_late:")
     st.space("small")
-    for idx, (_, evt) in enumerate(filtered.head(5).iterrows()):
+    for _, evt in filtered.head(5).iterrows():
         st_lbl = state_map.get(str(evt["operational_state"]), str(evt["operational_state"]))
         with st.container(border=True, gap="small"):
             st.markdown(f"#### {evt['event_id']} — {evt['time_window']}")
-            with st.container(horizontal=True, gap="small", key=f"ds_alert_badges_{idx}"):
-                st.badge(tr(lang, "badge_review"), icon=":material/warning:", color="red")
-                st.badge(st_lbl, icon=":material/engineering:", color="blue")
-                st.badge(tr(lang, "badge_peak", score=evt["peak_score"]), color="orange")
+            _render_semantic_badges(
+                [
+                    (tr(lang, "badge_review"), "red", "warning"),
+                    (st_lbl, "blue", "engineering"),
+                    (tr(lang, "badge_peak", score=evt["peak_score"]), "orange", "pulse"),
+                ],
+                theme_mode,
+            )
             st.markdown(f"**{tr(lang, 'lbl_evidence')}:** {evt['evidence']}")
             st.markdown(f"**{tr(lang, 'lbl_interp')}:** {evt['interpretation']}")
             st.markdown(f"**{tr(lang, 'lbl_context')}:** {evt['inspection_context']}")
@@ -1559,11 +1736,15 @@ def main() -> None:
             )
             st.title(tr(lang, "hero_title"))
             st.caption(tr(lang, "hero_caption"))
-            with st.container(horizontal=True, gap="small", key="ds_hero_badges"):
-                st.badge(f"{source_label} ({len(df_si):,})", icon=":material/database:", color="blue")
-                st.badge(model_label, icon=":material/model_training:", color="green")
-                st.badge(tr(lang, "badge_si"), icon=":material/straighten:", color="gray")
-                st.badge(tr(lang, "badge_proto"), icon=":material/science:", color="orange")
+            _render_semantic_badges(
+                [
+                    (f"{source_label} ({len(df_si):,})", "blue", "database"),
+                    (model_label, "green", "model"),
+                    (tr(lang, "badge_si"), "gray", "ruler"),
+                    (tr(lang, "badge_proto"), "orange", "science"),
+                ],
+                cfg["theme_mode"],
+            )
         with hero_right:
             with st.container(border=True, gap="small", key="ds_hero_summary"):
                 st.markdown(f"**{tr(lang, 'well_summary_title')}**")
@@ -1586,7 +1767,12 @@ def main() -> None:
     elif view_key == "replay":
         _render_replay_view(bundle, lang, font_color, grid_color)
     elif view_key == "alerts":
-        _render_explain_and_export_view(bundle, lang, explained_events=explained_events)
+        _render_explain_and_export_view(
+            bundle,
+            lang,
+            explained_events=explained_events,
+            theme_mode=cfg["theme_mode"],
+        )
     else:
         _render_experiments_and_audit_view(bundle, lang)
 
