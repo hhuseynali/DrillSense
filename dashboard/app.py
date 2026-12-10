@@ -81,17 +81,28 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
     """Apply crisp 1-click Dark or Light palette and return (plotly_font_color, plotly_grid_color)."""
     native_theme = getattr(getattr(st.context, "theme", None), "type", None) or "dark"
     invert_canvas = theme_mode != native_theme
-    canvas_invert_css = (
-        """
-        [data-testid="stMetricChart"],
+    if invert_canvas and theme_mode == "light":
+        canvas_invert_css = """
         [data-testid="stDataFrame"] {
-            filter: invert(0.92) hue-rotate(180deg);
+            background-color: #FFFFFF !important;
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 8px !important;
+        }
+        [data-testid="stDataFrame"] canvas {
+            filter: invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.06);
             border-radius: 6px;
         }
         """
-        if invert_canvas
-        else ""
-    )
+    elif invert_canvas:
+        canvas_invert_css = """
+        [data-testid="stMetricChart"],
+        [data-testid="stDataFrame"] canvas {
+            filter: invert(1) hue-rotate(180deg);
+            border-radius: 6px;
+        }
+        """
+    else:
+        canvas_invert_css = ""
 
     if theme_mode == "light":
         st.html(
@@ -118,22 +129,37 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             /* Header & sidebar toggle / menu icons next to logo */
             [data-testid="stHeader"] button,
             [data-testid="stHeader"] button *,
-            [data-testid="stHeader"] svg,
             [data-testid="stToolbar"] button,
             [data-testid="stToolbar"] button *,
-            [data-testid="stToolbar"] svg,
             [data-testid="stMainMenu"] button,
             [data-testid="stMainMenu"] button *,
-            [data-testid="stMainMenu"] svg,
             [data-testid="stExpandSidebarButton"],
             [data-testid="stExpandSidebarButton"] *,
             [data-testid="stSidebarCollapseButton"],
             [data-testid="stSidebarCollapseButton"] *,
             [data-testid="stSidebarHeader"] button,
-            [data-testid="stSidebarHeader"] button *,
-            [data-testid="stSidebarHeader"] svg {{
+            [data-testid="stSidebarHeader"] button * {{
                 color: #0F172A !important;
+            }}
+            [data-testid="stHeader"] svg path:not([fill="none"]),
+            [data-testid="stHeader"] svg circle:not([fill="none"]),
+            [data-testid="stToolbar"] svg path:not([fill="none"]),
+            [data-testid="stToolbar"] svg circle:not([fill="none"]),
+            [data-testid="stMainMenu"] svg path:not([fill="none"]),
+            [data-testid="stMainMenu"] svg circle:not([fill="none"]),
+            [data-testid="stSidebarHeader"] svg path:not([fill="none"]),
+            [data-testid="stSidebarHeader"] svg circle:not([fill="none"]) {{
                 fill: #0F172A !important;
+            }}
+            [data-testid="stTooltipIcon"],
+            [data-testid="stTooltipHoverTarget"] button {{
+                color: #475569 !important;
+                background-color: transparent !important;
+            }}
+            [data-testid="stTooltipIcon"] svg,
+            [data-testid="stTooltipHoverTarget"] svg {{
+                color: #475569 !important;
+                stroke: #475569 !important;
             }}
             [data-testid="stHeader"] button:hover,
             [data-testid="stExpandSidebarButton"]:hover,
@@ -226,11 +252,111 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             }}
             [data-baseweb="select"] > div,
             [data-baseweb="input"] > div,
+            [data-testid="stSelectbox"] [role="group"],
+            [data-testid="stSelectbox"] .react-aria-ComboBox > div,
+            [data-testid="stSelectbox"] input,
+            [data-testid="stSelectbox"] button,
             [data-testid="stNumberInputContainer"],
             [data-testid="stNumberInputContainer"] input {{
                 background-color: #FFFFFF !important;
                 color: #0F172A !important;
                 border-color: #CBD5E1 !important;
+            }}
+            [data-testid="stSelectbox"] svg path:not([fill="none"]) {{
+                fill: #334155 !important;
+            }}
+            [data-testid="stElementToolbar"],
+            [data-testid="stElementToolbarButtonContainer"] {{
+                background-color: #FFFFFF !important;
+                border-color: #CBD5E1 !important;
+                color: #0F172A !important;
+            }}
+            [data-testid="stElementToolbar"] {{
+                border: 1px solid #CBD5E1 !important;
+            }}
+            [data-testid="stElementToolbar"] button,
+            [data-testid="stElementToolbarButtonIcon"] {{
+                color: #0F172A !important;
+            }}
+            [data-testid="stElementToolbar"] svg path:not([fill="none"]) {{
+                fill: #0F172A !important;
+            }}
+            [data-testid="stPlotlyChart"] .modebar-group {{
+                background-color: rgba(255, 255, 255, 0.92) !important;
+                border: 1px solid #CBD5E1 !important;
+                border-radius: 6px !important;
+            }}
+            [data-testid="stPlotlyChart"] .modebar-btn path {{
+                fill: #334155 !important;
+            }}
+            [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{
+                background-color: #ECFDF5 !important;
+                border: 1px solid #6EE7B7 !important;
+            }}
+            [data-testid="stAlertContentSuccess"],
+            [data-testid="stAlertContentSuccess"] * {{
+                color: #065F46 !important;
+            }}
+            [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {{
+                background-color: #FEF2F2 !important;
+                border: 1px solid #FCA5A5 !important;
+            }}
+            [data-testid="stAlertContentError"],
+            [data-testid="stAlertContentError"] * {{
+                color: #991B1B !important;
+            }}
+            [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {{
+                background-color: #FFFBEB !important;
+                border: 1px solid #FCD34D !important;
+            }}
+            [data-testid="stAlertContentWarning"],
+            [data-testid="stAlertContentWarning"] * {{
+                color: #92400E !important;
+            }}
+            [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {{
+                background-color: #EFF6FF !important;
+                border: 1px solid #93C5FD !important;
+            }}
+            [data-testid="stAlertContentInfo"],
+            [data-testid="stAlertContentInfo"] * {{
+                color: #1E40AF !important;
+            }}
+            [data-testid="stMetricChart"],
+            [data-testid="stMetricChart"] svg,
+            [data-testid="stMetricChart"] .background {{
+                background: transparent !important;
+                background-color: transparent !important;
+                fill: transparent !important;
+            }}
+            [data-testid="stMetricChart"] .mark-area path {{
+                fill: #0F766E !important;
+                fill-opacity: 0.14 !important;
+            }}
+            [data-testid="stMetricChart"] .mark-line path {{
+                stroke: #0F766E !important;
+                stroke-width: 1.75 !important;
+            }}
+            [data-testid="stCheckbox"] label > div:first-of-type {{
+                background: #CBD5E1 !important;
+                border: 1px solid #94A3B8 !important;
+            }}
+            [data-testid="stCheckbox"] label:has(input:checked) > div:first-of-type {{
+                background: #0F766E !important;
+                border-color: #0F766E !important;
+            }}
+            [data-testid="stMain"] span.isBadge,
+            [data-testid="stMain"] [data-testid="stMarkdownBadge"],
+            .st-key-ds_hero_badges [data-testid="stMarkdownContainer"] p > span,
+            [class*="st-key-ds_alert_badges_"] [data-testid="stMarkdownContainer"] p > span {{
+                background-color: #EEF2F6 !important;
+                color: #0F172A !important;
+                border: 1px solid #CBD5E1 !important;
+            }}
+            [data-testid="stMain"] span.isBadge *,
+            [data-testid="stMain"] [data-testid="stMarkdownBadge"] *,
+            .st-key-ds_hero_badges [data-testid="stMarkdownContainer"] p > span *,
+            [class*="st-key-ds_alert_badges_"] [data-testid="stMarkdownContainer"] p > span * {{
+                color: #0F172A !important;
             }}
             [data-baseweb="popover"],
             [data-baseweb="menu"],
@@ -330,22 +456,37 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         }}
         [data-testid="stHeader"] button,
         [data-testid="stHeader"] button *,
-        [data-testid="stHeader"] svg,
         [data-testid="stToolbar"] button,
         [data-testid="stToolbar"] button *,
-        [data-testid="stToolbar"] svg,
         [data-testid="stMainMenu"] button,
         [data-testid="stMainMenu"] button *,
-        [data-testid="stMainMenu"] svg,
         [data-testid="stExpandSidebarButton"],
         [data-testid="stExpandSidebarButton"] *,
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarCollapseButton"] *,
         [data-testid="stSidebarHeader"] button,
-        [data-testid="stSidebarHeader"] button *,
-        [data-testid="stSidebarHeader"] svg {{
+        [data-testid="stSidebarHeader"] button * {{
             color: #F1F5F9 !important;
+        }}
+        [data-testid="stHeader"] svg path:not([fill="none"]),
+        [data-testid="stHeader"] svg circle:not([fill="none"]),
+        [data-testid="stToolbar"] svg path:not([fill="none"]),
+        [data-testid="stToolbar"] svg circle:not([fill="none"]),
+        [data-testid="stMainMenu"] svg path:not([fill="none"]),
+        [data-testid="stMainMenu"] svg circle:not([fill="none"]),
+        [data-testid="stSidebarHeader"] svg path:not([fill="none"]),
+        [data-testid="stSidebarHeader"] svg circle:not([fill="none"]) {{
             fill: #F1F5F9 !important;
+        }}
+        [data-testid="stTooltipIcon"],
+        [data-testid="stTooltipHoverTarget"] button {{
+            color: #94A3B8 !important;
+            background-color: transparent !important;
+        }}
+        [data-testid="stTooltipIcon"] svg,
+        [data-testid="stTooltipHoverTarget"] svg {{
+            color: #94A3B8 !important;
+            stroke: #94A3B8 !important;
         }}
         [data-testid="stHeader"] button:hover,
         [data-testid="stExpandSidebarButton"]:hover,
@@ -402,11 +543,18 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         {canvas_invert_css}
         [data-baseweb="select"] > div,
         [data-baseweb="input"] > div,
+        [data-testid="stSelectbox"] [role="group"],
+        [data-testid="stSelectbox"] .react-aria-ComboBox > div,
+        [data-testid="stSelectbox"] input,
+        [data-testid="stSelectbox"] button,
         [data-testid="stNumberInputContainer"],
         [data-testid="stNumberInputContainer"] input {{
             background-color: #131C31 !important;
             color: #F1F5F9 !important;
             border-color: #26334D !important;
+        }}
+        [data-testid="stSelectbox"] svg path:not([fill="none"]) {{
+            fill: #94A3B8 !important;
         }}
         [data-baseweb="popover"],
         [data-baseweb="menu"],
@@ -1288,11 +1436,11 @@ def _render_explain_and_export_view(
     st.space("medium")
     st.subheader(tr(lang, "cards_hdr"), icon=":material/assignment_late:")
     st.space("small")
-    for _, evt in filtered.head(5).iterrows():
+    for idx, (_, evt) in enumerate(filtered.head(5).iterrows()):
         st_lbl = state_map.get(str(evt["operational_state"]), str(evt["operational_state"]))
         with st.container(border=True, gap="small"):
             st.markdown(f"#### {evt['event_id']} — {evt['time_window']}")
-            with st.container(horizontal=True, gap="small"):
+            with st.container(horizontal=True, gap="small", key=f"ds_alert_badges_{idx}"):
                 st.badge(tr(lang, "badge_review"), icon=":material/warning:", color="red")
                 st.badge(st_lbl, icon=":material/engineering:", color="blue")
                 st.badge(tr(lang, "badge_peak", score=evt["peak_score"]), color="orange")
@@ -1411,7 +1559,7 @@ def main() -> None:
             )
             st.title(tr(lang, "hero_title"))
             st.caption(tr(lang, "hero_caption"))
-            with st.container(horizontal=True, gap="small"):
+            with st.container(horizontal=True, gap="small", key="ds_hero_badges"):
                 st.badge(f"{source_label} ({len(df_si):,})", icon=":material/database:", color="blue")
                 st.badge(model_label, icon=":material/model_training:", color="green")
                 st.badge(tr(lang, "badge_si"), icon=":material/straighten:", color="gray")
