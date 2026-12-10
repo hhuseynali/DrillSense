@@ -1,13 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="240" height="48">
-  <rect x="0" y="0" width="240" height="48" rx="10" fill="#0F172A"/>
-  <rect x="1" y="1" width="238" height="46" rx="9" fill="none" stroke="#1E293B" stroke-width="1.5"/>
-  <g transform="translate(8,6)">
-    <circle cx="18" cy="18" r="15" fill="none" stroke="#14B8A6" stroke-width="1.6" stroke-opacity="0.4"/>
-    <circle cx="18" cy="18" r="10" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <polygon points="18,4 26,18 18,32 10,18" fill="#14B8A6"/>
-    <polygon points="18,9 22,18 18,27 14,18" fill="#0F172A"/>
-    <circle cx="18" cy="18" r="2.5" fill="#38BDF8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 54" width="260" height="54">
+  <defs>
+    <linearGradient id="bgDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A1326"/>
+      <stop offset="100%" stop-color="#111E38"/>
+    </linearGradient>
+    <linearGradient id="borderDark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="senseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <radialGradient id="emblemGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#14B8A6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="258.5" height="52.5" rx="12" fill="url(#bgDark)" stroke="url(#borderDark)" stroke-width="1.25"/>
+  <g transform="translate(8,8)">
+    <rect x="0" y="0" width="38" height="38" rx="9" fill="#070E1D" stroke="#1E293B" stroke-width="1"/>
+    <circle cx="19" cy="19" r="17" fill="url(#emblemGlow)"/>
+    <circle cx="19" cy="19" r="14" fill="none" stroke="#14B8A6" stroke-width="1.3" stroke-opacity="0.45"/>
+    <circle cx="19" cy="19" r="10.2" fill="none" stroke="#38BDF8" stroke-width="1.25" stroke-dasharray="4.5 3.2" stroke-opacity="0.85"/>
+    <polygon points="19,4.5 25.5,19 19,33.5 12.5,19" fill="#14B8A6"/>
+    <polygon points="19,9.5 22,19 19,28.5 16,19" fill="#070E1D"/>
+    <polyline points="6,19 12,19 14.5,15.5 17.5,22.5 20.5,16 23,19 32,19" fill="none" stroke="#38BDF8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>
+    <circle cx="19" cy="19" r="2.2" fill="#E0F2FE"/>
   </g>
-  <text x="52" y="25" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#F8FAFC" letter-spacing="0.4">Drill<tspan fill="#14B8A6">Sense</tspan></text>
-  <text x="52" y="38" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="500" fill="#94A3B8" letter-spacing="1.2">PHYSICS-INFORMED AI</text>
+  <text x="56" y="26.5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="19" font-weight="800" fill="#F8FAFC" letter-spacing="0.2">Drill<tspan fill="url(#senseGrad)">Sense</tspan></text>
+  <circle cx="59.5" cy="38.5" r="2.6" fill="#14B8A6"/>
+  <text x="66.5" y="41.5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#94A3B8" letter-spacing="1.6">PHYSICS-INFORMED AI</text>
 </svg>

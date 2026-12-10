@@ -33,6 +33,7 @@ DEFAULT_PARQUET = PROJECT_ROOT / "data" / "processed" / "utah_forge_16B_week1_en
 CLOUD_SAMPLE_PARQUET = PROJECT_ROOT / "data" / "sample" / "utah_forge_16B_cloud_sample.parquet"
 WEEK2_TABLES_DIR = PROJECT_ROOT / "reports" / "tables"
 LOGO_PATH = PROJECT_ROOT / "assets" / "drillsense_logo.svg"
+LOGO_LIGHT_PATH = PROJECT_ROOT / "assets" / "drillsense_logo_light.svg"
 ICON_PATH = PROJECT_ROOT / "assets" / "drillsense_icon.svg"
 
 STATE_COLORS: dict[str, str] = {
@@ -253,6 +254,53 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
                 background-color: #E2E8F0 !important;
                 color: #0F172A !important;
             }}
+            [data-testid="stSidebarHeader"] img,
+            [data-testid="stHeader"] img {{
+                border-radius: 10px;
+                transition: transform 0.15s ease;
+            }}
+            .st-key-ds_hero_banner [data-testid="stVerticalBlockBorderWrapper"] {{
+                background: linear-gradient(135deg, #FFFFFF 0%, #F0FDFA 55%, #EFF6FF 100%) !important;
+                border: 1px solid #CBD5E1 !important;
+                border-top: 3px solid #0F766E !important;
+                border-radius: 16px !important;
+                box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.12) !important;
+                padding: 0.35rem 0.5rem !important;
+            }}
+            .st-key-ds_hero_summary [data-testid="stVerticalBlockBorderWrapper"] {{
+                background: rgba(255, 255, 255, 0.88) !important;
+                border: 1px solid #CBD5E1 !important;
+                border-left: 3px solid #0F766E !important;
+                border-radius: 12px !important;
+                box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08) !important;
+            }}
+            .st-key-ds_hero_banner h1 {{
+                letter-spacing: -0.025em;
+                line-height: 1.15;
+                margin-top: 0.1rem;
+            }}
+            .ds-eyebrow {{
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 0.72rem;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                background-color: #CCFBF1;
+                color: #0F766E;
+                border: 1px solid #99F6E4;
+                margin-bottom: 0.35rem;
+            }}
+            .ds-live-dot {{
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background-color: #0F766E;
+                display: inline-block;
+            }}
             </style>
             """
         )
@@ -377,6 +425,52 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         [role="option"]:hover,
         [role="menuitem"]:hover {{
             background-color: #1E293B !important;
+        }}
+        [data-testid="stSidebarHeader"] img,
+        [data-testid="stHeader"] img {{
+            border-radius: 10px;
+            transition: transform 0.15s ease;
+        }}
+        .st-key-ds_hero_banner [data-testid="stVerticalBlockBorderWrapper"] {{
+            background: radial-gradient(circle at 88% 12%, rgba(20, 184, 166, 0.16), transparent 45%), linear-gradient(135deg, #0F172A 0%, #131C31 60%, #0D2234 100%) !important;
+            border: 1px solid #263A59 !important;
+            border-top: 3px solid #14B8A6 !important;
+            border-radius: 16px !important;
+            box-shadow: 0 14px 34px -14px rgba(2, 6, 23, 0.75) !important;
+            padding: 0.35rem 0.5rem !important;
+        }}
+        .st-key-ds_hero_summary [data-testid="stVerticalBlockBorderWrapper"] {{
+            background: rgba(11, 17, 32, 0.72) !important;
+            border: 1px solid #263A59 !important;
+            border-left: 3px solid #14B8A6 !important;
+            border-radius: 12px !important;
+        }}
+        .st-key-ds_hero_banner h1 {{
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+            margin-top: 0.1rem;
+        }}
+        .ds-eyebrow {{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            background-color: rgba(20, 184, 166, 0.14);
+            color: #5EEAD4;
+            border: 1px solid rgba(45, 212, 191, 0.35);
+            margin-bottom: 0.35rem;
+        }}
+        .ds-live-dot {{
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: #2DD4BF;
+            display: inline-block;
         }}
         </style>
         """
@@ -774,9 +868,6 @@ def _build_state_bar_figure(
 
 
 def _render_sidebar() -> dict:
-    if LOGO_PATH.exists() and ICON_PATH.exists():
-        st.logo(str(LOGO_PATH), icon_image=str(ICON_PATH), size="large")
-
     with st.sidebar:
         cur_lang = st.session_state.get("ui_lang") or st.session_state.get("last_valid_lang", "az")
         st.header(f":material/palette: {tr(cur_lang, 'sb_appearance')}")
@@ -809,6 +900,10 @@ def _render_sidebar() -> dict:
         else:
             theme_mode = theme_choice
             st.session_state["last_valid_theme"] = theme_mode
+
+        active_logo = LOGO_LIGHT_PATH if theme_mode == "light" and LOGO_LIGHT_PATH.exists() else LOGO_PATH
+        if active_logo.exists() and ICON_PATH.exists():
+            st.logo(str(active_logo), icon_image=str(ICON_PATH), size="large")
 
         st.space("small")
         with st.container(border=True, gap="small"):
@@ -1295,10 +1390,14 @@ def main() -> None:
     )
     drill_mse_str = f"{drill_mse_med:.1f} MPa" if pd.notna(drill_mse_med) else tr(lang, "calculating")
 
-    with st.container(border=True, gap="medium"):
+    with st.container(border=True, gap="medium", key="ds_hero_banner"):
         hero_left, hero_right = st.columns([2.2, 1.0], gap="large", vertical_alignment="center")
         with hero_left:
-            st.title(tr(lang, "hero_title"), icon=":material/precision_manufacturing:")
+            st.html(
+                '<div class="ds-eyebrow"><span class="ds-live-dot"></span>'
+                '<span>DRILLSENSE • UTAH FORGE 16B(78)-32 • PHYSICS-INFORMED AI</span></div>'
+            )
+            st.title(tr(lang, "hero_title"))
             st.caption(tr(lang, "hero_caption"))
             with st.container(horizontal=True, gap="small"):
                 st.badge(f"{source_label} ({len(df_si):,})", icon=":material/database:", color="blue")
@@ -1306,7 +1405,7 @@ def main() -> None:
                 st.badge(tr(lang, "badge_si"), icon=":material/straighten:", color="gray")
                 st.badge(tr(lang, "badge_proto"), icon=":material/science:", color="orange")
         with hero_right:
-            with st.container(border=True, gap="small"):
+            with st.container(border=True, gap="small", key="ds_hero_summary"):
                 st.markdown(f"**{tr(lang, 'well_summary_title')}**")
                 st.metric(tr(lang, "max_depth_lbl"), f"{max_depth:,.1f} m", "Utah FORGE 16B(78)-32", delta_color="off")
                 st.metric(tr(lang, "med_mse_lbl"), drill_mse_str, tr(lang, "med_mse_sub"), delta_color="off")
