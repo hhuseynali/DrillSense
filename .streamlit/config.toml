@@ -8,10 +8,10 @@ toolbarMode = "minimal"
 font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 headingFont = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-baseFontSize = 14
+baseFontSize = 15
 baseFontWeight = 400
 codeFontSize = "13px"
-headingFontSizes = ["28px", "21px", "17px", "15px", "14px", "12px"]
+headingFontSizes = ["30px", "22px", "18px", "16px", "15px", "13px"]
 headingFontWeights = [700, 600, 600, 600, 500, 500]
 metricValueFontSize = "1.75rem"
 metricValueFontWeight = 700
@@ -20,12 +20,12 @@ buttonRadius = "0.5rem"
 showWidgetBorder = true
 showSidebarBorder = true
 linkUnderline = false
-paddingTop = "1rem"
-paddingBottom = "2.5rem"
+paddingTop = "2rem"
+paddingBottom = "3.5rem"
 
 [theme.sidebar]
-paddingTop = "1rem"
-paddingBottom = "1.5rem"
+paddingTop = "1.5rem"
+paddingBottom = "2rem"
 
 [theme.light]
 primaryColor = "#0F766E"
