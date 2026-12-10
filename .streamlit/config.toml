@@ -13,14 +13,14 @@ baseFontWeight = 400
 codeFontSize = "13px"
 headingFontSizes = ["30px", "22px", "18px", "16px", "15px", "13px"]
 headingFontWeights = [700, 600, 600, 600, 500, 500]
-metricValueFontSize = "1.75rem"
+metricValueFontSize = "1.8rem"
 metricValueFontWeight = 700
-baseRadius = "0.65rem"
-buttonRadius = "0.5rem"
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
 showWidgetBorder = true
 showSidebarBorder = true
 linkUnderline = false
-paddingTop = "2rem"
+paddingTop = "1.75rem"
 paddingBottom = "3.5rem"
 
 [theme.sidebar]

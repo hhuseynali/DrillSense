@@ -25,6 +25,8 @@ from src.pipeline import (
 DEFAULT_PARQUET = PROJECT_ROOT / "data" / "processed" / "utah_forge_16B_week1_enriched.parquet"
 CLOUD_SAMPLE_PARQUET = PROJECT_ROOT / "data" / "sample" / "utah_forge_16B_cloud_sample.parquet"
 WEEK2_TABLES_DIR = PROJECT_ROOT / "reports" / "tables"
+LOGO_PATH = PROJECT_ROOT / "assets" / "drillsense_logo.svg"
+ICON_PATH = PROJECT_ROOT / "assets" / "drillsense_icon.svg"
 
 STATE_LABELS_AZ: dict[str, str] = {
     "drilling": "Qazma",
@@ -285,6 +287,120 @@ def _render_telemetry_cards(df: pd.DataFrame, max_points: int = 2500) -> None:
         )
 
 
+def _render_depth_log_cards(df: pd.DataFrame, max_points: int = 2000) -> None:
+    """Klassik neft-qaz quyu dərinlik loqu (dərinlik Y-oxunda yuxarıdan aşağı)."""
+    drill_df = df[df["operational_state"] == "drilling"].dropna(subset=["hole_depth_m"]).copy()
+    if len(drill_df) < 10:
+        st.info(
+            "Seçilmiş qiymətləndirmə pəncərəsində aktiv qazma dərinlik loqu üçün kifayət qədər nümunə yoxdur.",
+            title="Aktiv qazma nümunəsi azdır",
+        )
+        return
+
+    if len(drill_df) > max_points:
+        step = max(1, len(drill_df) // max_points)
+        plot_d = drill_df.iloc[::step].copy()
+    else:
+        plot_d = drill_df.copy()
+    anom_d = drill_df[drill_df["anomaly_kept"]].copy()
+
+    col_a, col_b = st.columns(2, gap="medium")
+    with col_a:
+        with st.container(border=True, gap="small"):
+            st.markdown("#### :material/straighten: Dərinlik üzrə ROP profili")
+            st.caption("Aktiv qazma intervalında qazma sürətinin dərinliklə dəyişməsi (`m/saat`).")
+            fig_rop = go.Figure(
+                go.Scatter(
+                    x=plot_d["rop_m_s"] * 3600.0,
+                    y=plot_d["hole_depth_m"],
+                    mode="markers",
+                    name="Faktiki ROP",
+                    marker={"color": "#7C3AED", "size": 4, "opacity": 0.65},
+                )
+            )
+            fig_rop.update_xaxes(title_text="ROP (m/saat)", showgrid=True, gridcolor=_GRID_COLOR)
+            fig_rop.update_yaxes(title_text="Ölçülən dərinlik (m)", autorange="reversed", showgrid=True, gridcolor=_GRID_COLOR)
+            fig_rop.update_layout(
+                height=520,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                legend=_CHART_LEGEND,
+                margin={"l": 60, "r": 20, "t": 16, "b": 70},
+            )
+            st.plotly_chart(
+                fig_rop,
+                width="stretch",
+                alt="Ölçülən dərinliyə görə qazma sürəti (ROP) paylanmasını göstərən şaquli quyu loqu.",
+            )
+
+    with col_b:
+        with st.container(border=True, gap="small"):
+            st.markdown("#### :material/bolt: Dərinlik üzrə səth MSE profili")
+            st.caption("Səth MSE proksisi (`MPa`, loq.) və anomal disfunksiya nöqtələri.")
+            fig_mse = go.Figure()
+            fig_mse.add_trace(
+                go.Scatter(
+                    x=plot_d["mse_surface_proxy_mpa"],
+                    y=plot_d["hole_depth_m"],
+                    mode="markers",
+                    name="Normal MSE",
+                    marker={"color": "#0F766E", "size": 4, "opacity": 0.6},
+                )
+            )
+            if len(anom_d) > 0:
+                fig_mse.add_trace(
+                    go.Scatter(
+                        x=anom_d["mse_surface_proxy_mpa"],
+                        y=anom_d["hole_depth_m"],
+                        mode="markers",
+                        name="Anomaliya",
+                        marker={"color": "#DC2626", "size": 7, "symbol": "diamond"},
+                    )
+                )
+            fig_mse.update_xaxes(title_text="Səth MSE proksisi (MPa, loq.)", type="log", showgrid=True, gridcolor=_GRID_COLOR)
+            fig_mse.update_yaxes(title_text="Ölçülən dərinlik (m)", autorange="reversed", showgrid=True, gridcolor=_GRID_COLOR)
+            fig_mse.update_layout(
+                height=520,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                legend=_CHART_LEGEND,
+                margin={"l": 60, "r": 20, "t": 16, "b": 70},
+            )
+            st.plotly_chart(
+                fig_mse,
+                width="stretch",
+                alt="Ölçülən dərinliyə görə səth MSE proksisini və anomaliya siqnallarını göstərən şaquli quyu loqu.",
+            )
+
+
+def _build_scada_gauge(title: str, value: float, max_val: float, warn_start: float, crit_start: float, unit: str) -> go.Figure:
+    val_clean = float(value) if np.isfinite(value) else 0.0
+    fig = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=val_clean,
+            number={"suffix": f" {unit}", "font": {"size": 20}},
+            title={"text": title, "font": {"size": 14}},
+            gauge={
+                "axis": {"range": [0, max_val]},
+                "bar": {"color": "#0F766E"},
+                "steps": [
+                    {"range": [0, warn_start], "color": "rgba(15, 118, 110, 0.16)"},
+                    {"range": [warn_start, crit_start], "color": "rgba(217, 119, 6, 0.22)"},
+                    {"range": [crit_start, max_val], "color": "rgba(220, 38, 38, 0.24)"},
+                ],
+            },
+        )
+    )
+    fig.update_layout(
+        height=210,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin={"l": 20, "r": 20, "t": 44, "b": 16},
+    )
+    return fig
+
+
 def _build_state_bar_figure(state_summary: pd.DataFrame) -> go.Figure:
     """Əməliyyat vəziyyətlərinin saat üzrə üfüqi diaqramı."""
     ordered = state_summary.sort_values("duration_hours", ascending=True)
@@ -314,7 +430,15 @@ def _build_state_bar_figure(state_summary: pd.DataFrame) -> go.Figure:
 
 
 def _render_sidebar() -> dict:
+    if LOGO_PATH.exists() and ICON_PATH.exists():
+        st.logo(str(LOGO_PATH), icon_image=str(ICON_PATH), size="large")
+
     with st.sidebar:
+        with st.container(border=True, gap="small"):
+            st.caption("Quyu: **Utah FORGE 16B(78)-32**")
+            st.caption("Kadr: **10 s**  ·  Bölgə: **Milford, Utah**")
+
+        st.space("small")
         st.header(":material/database: Məlumat mənbəyi")
         uploaded_file = st.file_uploader(
             "Pason CSV faylı yüklə (istəyə bağlı)",
@@ -413,7 +537,18 @@ def _render_overview_view(bundle: PipelineBundle) -> None:
             )
 
     st.space("medium")
-    _render_telemetry_cards(scored, max_points=2500)
+    chart_mode = st.segmented_control(
+        "Qrafik görünüşü",
+        options=["Zaman xətti (3 kart)", "Quyu dərinlik loqu (Depth Log)"],
+        default="Zaman xətti (3 kart)",
+    )
+    st.space("small")
+
+    if chart_mode == "Quyu dərinlik loqu (Depth Log)":
+        _render_depth_log_cards(scored, max_points=2000)
+    else:
+        _render_telemetry_cards(scored, max_points=2500)
+
     st.space("medium")
 
     with st.container(border=True, gap="medium"):
@@ -523,6 +658,9 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
         depth_val = latest.get("bit_depth_m", np.nan)
         depth_str = f"{depth_val:.1f} m" if pd.notna(depth_val) else "—"
         rop_hr = latest.get("rop_m_s", 0.0) * 3600.0
+        wob_kn = float(latest.get("wob_n", 0.0)) * 1e-3 if pd.notna(latest.get("wob_n", np.nan)) else 0.0
+        rpm_val = float(latest.get("rpm_rev_min", 0.0)) if pd.notna(latest.get("rpm_rev_min", np.nan)) else 0.0
+        mse_num = float(mse_val) if pd.notna(mse_val) else 0.0
 
         st.space("small")
         live_kpis = [
@@ -534,6 +672,28 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
         with st.grid(4, gap="medium"):
             for lbl, val, delta in live_kpis:
                 st.metric(label=lbl, value=val, delta=delta, delta_color="off", border=True, height="stretch")
+
+        st.space("small")
+        with st.container(border=True, gap="small"):
+            g1, g2, g3 = st.columns(3, gap="medium")
+            with g1:
+                st.plotly_chart(
+                    _build_scada_gauge("WOB (Oxboyu yük)", wob_kn, max_val=400.0, warn_start=220.0, crit_start=320.0, unit="kN"),
+                    width="stretch",
+                    alt="Cari balta yükünü (WOB) göstərən SCADA sayğacı.",
+                )
+            with g2:
+                st.plotly_chart(
+                    _build_scada_gauge("RPM (Fırlanma)", rpm_val, max_val=200.0, warn_start=140.0, crit_start=175.0, unit="d/d"),
+                    width="stretch",
+                    alt="Cari fırlanma sürətini (RPM) göstərən SCADA sayğacı.",
+                )
+            with g3:
+                st.plotly_chart(
+                    _build_scada_gauge("Səth MSE proksisi", min(mse_num, 5000.0), max_val=5000.0, warn_start=1200.0, crit_start=3000.0, unit="MPa"),
+                    width="stretch",
+                    alt="Cari səth MSE proksisini göstərən SCADA sayğacı.",
+                )
 
         st.space("small")
         if is_anom:
@@ -717,12 +877,6 @@ def main() -> None:
     _init_session_state()
     cfg = _render_sidebar()
 
-    st.title("DrillSense — Qazma anomaliyalarının analitik paneli", icon=":material/precision_manufacturing:")
-    st.caption(
-        "SI normallaşdırılmış səth telemetriyası, əməliyyat vəziyyəti şərtləndirilməsi, Teale (1965) səth MSE proksisi və "
-        "nəzarətsiz maşın öyrənməsini birləşdirən tədqiqat prototipi. Real vaxt qazma idarəetmə sistemi deyil."
-    )
-
     df_si, source_label = cached_load_data(
         uploaded_bytes=cfg["uploaded_bytes"],
         bit_diameter_in=cfg["bit_diam_in"],
@@ -746,12 +900,32 @@ def main() -> None:
         eval_partition=cfg["eval_partition"],
     )
 
-    st.space("small")
-    with st.container(horizontal=True, gap="small"):
-        st.badge(f"{source_label} ({len(df_si):,} sətir)", icon=":material/database:", color="blue")
-        st.badge(bundle.model_label, icon=":material/model_training:", color="green")
-        st.badge("SI / UTC normallaşdırılıb", icon=":material/straighten:", color="gray")
-        st.badge("Tədqiqat prototipi", icon=":material/science:", color="orange")
+    max_depth = float(df_si["hole_depth_m"].max()) if "hole_depth_m" in df_si.columns else 0.0
+    drill_mse_med = (
+        float(df_si.loc[df_si.get("operational_state") == "drilling", "mse_surface_proxy_mpa"].median())
+        if "mse_surface_proxy_mpa" in df_si.columns and "operational_state" in df_si.columns
+        else np.nan
+    )
+    drill_mse_str = f"{drill_mse_med:.1f} MPa" if pd.notna(drill_mse_med) else "Hesablanır"
+
+    with st.container(border=True, gap="medium"):
+        hero_left, hero_right = st.columns([2.2, 1.0], gap="large", vertical_alignment="center")
+        with hero_left:
+            st.title("DrillSense — Qazma anomaliyalarının analitik paneli", icon=":material/precision_manufacturing:")
+            st.caption(
+                "SI normallaşdırılmış səth telemetriyası, əməliyyat vəziyyəti şərtləndirilməsi, Teale (1965) səth MSE proksisi və "
+                "nəzarətsiz maşın öyrənməsini birləşdirən tədqiqat prototipi. Real vaxt qazma idarəetmə sistemi deyil."
+            )
+            with st.container(horizontal=True, gap="small"):
+                st.badge(f"{source_label} ({len(df_si):,} sətir)", icon=":material/database:", color="blue")
+                st.badge(bundle.model_label, icon=":material/model_training:", color="green")
+                st.badge("SI / UTC", icon=":material/straighten:", color="gray")
+                st.badge("Tədqiqat prototipi", icon=":material/science:", color="orange")
+        with hero_right:
+            with st.container(border=True, gap="small"):
+                st.markdown("**Quyu telemetriya xülasəsi**")
+                st.metric("Maks. quyu dərinliyi", f"{max_depth:,.1f} m", "Utah FORGE 16B(78)-32", delta_color="off")
+                st.metric("Aktiv qazma median MSE", drill_mse_str, "Səth proksisi (E_m = 1.0)", delta_color="off")
 
     st.space("small")
     view = st.segmented_control(

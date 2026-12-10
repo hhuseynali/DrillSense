@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="240" height="48">
+  <rect x="0" y="0" width="240" height="48" rx="10" fill="#0F172A"/>
+  <rect x="1" y="1" width="238" height="46" rx="9" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+  <g transform="translate(8,6)">
+    <circle cx="18" cy="18" r="15" fill="none" stroke="#14B8A6" stroke-width="1.6" stroke-opacity="0.4"/>
+    <circle cx="18" cy="18" r="10" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polygon points="18,4 26,18 18,32 10,18" fill="#14B8A6"/>
+    <polygon points="18,9 22,18 18,27 14,18" fill="#0F172A"/>
+    <circle cx="18" cy="18" r="2.5" fill="#38BDF8"/>
+  </g>
+  <text x="52" y="25" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#F8FAFC" letter-spacing="0.4">Drill<tspan fill="#14B8A6">Sense</tspan></text>
+  <text x="52" y="38" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="500" fill="#94A3B8" letter-spacing="1.2">PHYSICS-INFORMED AI</text>
+</svg>
