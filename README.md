@@ -49,6 +49,9 @@ python -m venv .venv
 
 # 3. Run unit tests
 .\.venv\Scripts\pytest.exe
+
+# 4. Launch Week 3 Streamlit Replay Dashboard
+.\.venv\Scripts\streamlit.exe run dashboard\app.py
 ```
 
 ## 4. Research Scope & Methodological Notes
