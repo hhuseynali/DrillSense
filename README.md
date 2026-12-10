@@ -1,65 +1,91 @@
 # DrillSense
 
-**A physics-informed machine learning framework for drilling anomaly detection, combining drilling engineering indicators, operational-state classification, and explainable AI.**
-
----
-
-## 1. Research Objective & Core Question
+**Operational-state-conditioned, physics-informed machine learning for drilling anomaly detection.**
 
 > *"How can physics-based drilling indicators and unsupervised machine learning be combined to identify abnormal drilling behavior under different operational conditions?"*
 
-**DrillSense** integrates fundamental drilling engineering physics (surface-derived Mechanical Specific Energy proxy, axial/torsional efficiency ratios, and physics residuals) with operational-state conditioning (`drilling`, `circulating`, `connection`, `tripping`, `idle`) and unsupervised anomaly detection (**Robust Median/MAD Baseline**, **Isolation Forest**, and **Local Outlier Factor**).
+DrillSense is a reproducible research prototype and interactive Streamlit dashboard combining SI/UTC unit normalization, heuristic rig-state conditioning, Teale (1965) surface-derived Mechanical Specific Energy (MSE) proxy, leak-free `HuberRegressor` physics residuals, and comparative unsupervised anomaly detection (**Robust MAD**, **Isolation Forest**, **Local Outlier Factor**).
 
-## 2. Week 1 Infrastructure & Modules
+> **Scope Notice:** This project is a research and educational prototype validated on unlabeled geothermal drilling logs (**Utah FORGE Well 16B(78)-32**). It is **not** a real-time rig control system or a confirmed downhole failure diagnostic tool.
+
+---
+
+## Repository Structure
 
 ```text
 DrillSense/
+├── .streamlit/config.toml            # Streamlit client & headless configuration
+├── CITATION.cff                      # Academic citation metadata (v1.0.0)
+├── LICENSE                           # MIT License
+├── pyproject.toml                    # Package & pytest configuration
+├── requirements.txt                  # 8 GB RAM-friendly Python dependencies
+├── dashboard/
+│   └── app.py                        # Week 3 Streamlit Replay Dashboard + CSV export
 ├── data/
-│   ├── raw/                        # Raw Pason CSV files (Utah FORGE Well 16B(78)-32)
-│   ├── processed/                  # Compressed SI-normalized Parquet datasets
-│   └── data_dictionary.csv         # Canonical schema, field aliases & SI conversions
+│   ├── data_dictionary.csv           # Canonical SI schema & Pason field aliases
+│   └── raw/README.md                 # Utah FORGE GDR 1516 download & license guide
 ├── docs/
-│   └── week1_architecture.md       # Week 1 engineering & data pipeline specification
+│   ├── dataset_card.md               # Well 16B(78)-32 provenance & limitations
+│   ├── demo_script.md                # 3-minute technical demo walkthrough
+│   └── week1_architecture.md         # Data & physics pipeline architecture
 ├── notebooks/
-│   └── 01_initial_data_analysis.ipynb  # Week 1 exploratory & physics data audit notebook
+│   └── 01_initial_data_analysis.ipynb # Week 1 exploratory & physics data audit
+├── reports/
+│   ├── figures/                      # Publication-ready PNG figures (fig1–fig4)
+│   ├── tables/                       # Week 2 CSV experiment & robustness tables
+│   ├── technical_report.md           # Full 9-section Week 4 technical report
+│   ├── week1_data_audit.md           # 746,904-row SI & operational-state audit
+│   └── week2_experiments_report.md   # Experiments A–D benchmark report
+├── research/
+│   └── references.bib                # BibTeX bibliography
 ├── scripts/
-│   └── fetch_or_ audit_utah_forge.py   # CLI tool for Utah FORGE download / Week 1 audit
+│   ├── fetch_utah_forge.py           # Selective 8 GB RAM CSV->Parquet fetcher & audit
+│   ├── generate_week4_figures.py     # Publication figure generator
+│   └── run_week2_experiments.py      # Reproducible Experiments A–D runner
 ├── src/
-│   ├── data_processing/            # Selective 8GB-RAM CSV/Parquet loader, SI units, audit & cleaning
-│   ├── operational_states/         # Heuristic rig-state classifier (6 states)
-│   ├── physics/                    # Teale (1965) surface MSE proxy & physics residuals
-│   └── anomaly_detection/          # State-conditioned Robust MAD statistical baseline
-├── tests/                          # Pytest suite (SI conversions, MSE dimensional parity, cleaning, states)
-├── pyproject.toml
-├── requirements.txt
-├── LICENSE
-└── README.md
+│   ├── anomaly_detection/            # MAD baseline, Isolation Forest, LOF, persistence
+│   ├── data_processing/              # Selective loader, SI units, audit, cleaning
+│   ├── evaluation/                   # Unsupervised metrics & synthetic fault suite
+│   ├── explainability/               # 6-field engineering alert explanations
+│   ├── operational_states/           # 6-regime heuristic rig-state classifier
+│   ├── physics/                      # Teale (1965) surface MSE proxy & Huber residuals
+│   └── pipeline/                     # Decoupled end-to-end orchestration service
+└── tests/                            # 18 automated pytest + Streamlit AppTest tests
 ```
 
-## 3. Quick Start (Local 64-bit Python Virtual Environment)
+---
+
+## Key Benchmark Highlights (Utah FORGE Well 16B(78)-32)
+
+- **8 GB RAM Optimization:** `1,734.83 MB` (`412`-column) raw Pason CSV compressed via selective column projection to `12.79 MB` Snappy Parquet (`746,904` rows, `10.0 s` cadence, `0` duplicate timestamps).
+- **Operational-State Conditioning:** Active on-bottom `drilling` accounts for only **`6.70%`** (`138.94 hrs`) of the 86.5-day rig log (`idle` `54.20%`, `circulating` `25.83%`, `tripping` `8.30%`, `connection` `4.15%`, `unknown` `0.83%`).
+- **Surface MSE Proxy Grounding:** Median active-drilling `mse_surface_proxy_mpa` is **`428.8 MPa`** (`~150.1 MPa` effective specific energy at $E_m=0.35$, matching Milford granitoid UCS), while sustained dysfunction events such as `EVT-0006` spike to **`6,642.8 MPa`** (`15.17x` state median).
+- **Technical Report & Artifacts:** See [reports/technical_report.md](reports/technical_report.md), [docs/dataset_card.md](docs/dataset_card.md), and [docs/demo_script.md](docs/demo_script.md).
+
+---
+
+## Quick Start
 
 ```powershell
 # 1. Create & activate virtual environment
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 2. Install dependencies & editable package
+# 2. Install dependencies
 .\.venv\Scripts\pip.exe install -r requirements.txt
-.\.venv\Scripts\pip.exe install -e . --no-deps
 
-# 3. Run unit tests
+# 3. Run full test suite (18 tests)
 .\.venv\Scripts\pytest.exe
 
-# 4. Launch Week 3 Streamlit Replay Dashboard
+# 4. Run Week 2 Experiments A–D (requires processed Parquet)
+.\.venv\Scripts\python.exe scripts\run_week2_experiments.py
+
+# 5. Launch interactive Streamlit Replay Dashboard
 .\.venv\Scripts\streamlit.exe run dashboard\app.py
 ```
 
-## 4. Research Scope & Methodological Notes
+---
 
-- **Surface-Derived MSE Proxy:** Because open Pason logs measure torque and RPM at the surface rather than downhole at the bit, DrillSense explicitly labels computed MSE values as `mse_surface_proxy_mpa` (uncorrected for drillstring friction unless a mechanical efficiency factor $E_m$ is specified).
-- **Operational-State Conditioning:** Valid `ROP = 0` intervals represent non-drilling states (`circulating`, `connection`, `tripping`, `idle`) and are preserved rather than dropped or interpolated across long gaps.
-- **Dataset Domain:** Primary validation uses **Utah FORGE Well 16B(78)-32** (hard-rock geothermal drilling data, DOE GDR Submission 1516). Results demonstrate methodological validity and require domain recalibration before deployment on sedimentary oil & gas wells.
-
-## 5. License
+## License
 
 Released under the [MIT License](LICENSE).
