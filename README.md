@@ -19,17 +19,20 @@ DrillSense/
 ├── LICENSE                           # MIT License
 ├── pyproject.toml                    # Package & pytest configuration
 ├── requirements.txt                  # 8 GB RAM-friendly Python dependencies
+├── requirements-lock.txt             # Exact pinned environment lockfile
 ├── dashboard/
 │   └── app.py                        # Week 3 Streamlit Replay Dashboard + CSV export
 ├── data/
 │   ├── data_dictionary.csv           # Canonical SI schema & Pason field aliases
 │   └── raw/README.md                 # Utah FORGE GDR 1516 download & license guide
 ├── docs/
-│   ├── dataset_card.md               # Well 16B(78)-32 provenance & limitations
+│   ├── contribution_guide.md         # Branch strategy (main/develop/feature/*) & PR checklist
+│   ├── dataset_card.md               # Well 16B(78)-32 provenance, SHA-256 & limitations
 │   ├── demo_script.md                # 3-minute technical demo walkthrough
 │   └── week1_architecture.md         # Data & physics pipeline architecture
 ├── notebooks/
-│   └── 01_initial_data_analysis.ipynb # Week 1 exploratory & physics data audit
+│   ├── 01_initial_data_analysis.ipynb # Week 1 exploratory & physics data audit
+│   └── 02_anomaly_experiments.ipynb   # Week 2/4 Experiments A–D & robustness notebook
 ├── reports/
 │   ├── figures/                      # Publication-ready PNG figures (fig1–fig4)
 │   ├── tables/                       # Week 2 CSV experiment & robustness tables
@@ -37,7 +40,11 @@ DrillSense/
 │   ├── week1_data_audit.md           # 746,904-row SI & operational-state audit
 │   └── week2_experiments_report.md   # Experiments A–D benchmark report
 ├── research/
-│   └── references.bib                # BibTeX bibliography
+│   ├── literature_review.md          # Structured review of 5 core references
+│   ├── methodology.md                # 5-layer physics-informed ML methodology
+│   ├── problem_statement.md          # Engineering & ML problem formulation
+│   ├── references.bib                # BibTeX bibliography
+│   └── research_questions.md         # RQ1–RQ5 & experimental mapping
 ├── scripts/
 │   ├── fetch_utah_forge.py           # Selective 8 GB RAM CSV->Parquet fetcher & audit
 │   ├── generate_week4_figures.py     # Publication figure generator

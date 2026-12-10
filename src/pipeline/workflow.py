@@ -22,6 +22,7 @@ from src.data_processing import (
     DataAuditResult,
     chronological_split,
     clean_drilling_timeseries,
+    detect_frozen_sensors_and_spikes,
     load_drillsense_csv,
     load_drillsense_parquet,
     run_data_audit,
@@ -132,6 +133,9 @@ def run_drillsense_pipeline(
     work = df_si.copy()
     if "dt_sec" not in work.columns:
         work = clean_drilling_timeseries(work, max_interp_gap_sec=30.0)
+    if "frozen_sensor_flag" not in work.columns or "sensor_spike_flag" not in work.columns:
+        work = detect_frozen_sensors_and_spikes(work)
+    work["sensor_qa_flag"] = work["frozen_sensor_flag"].astype(bool) | work["sensor_spike_flag"].astype(bool)
     if "operational_state" not in work.columns:
         work = classify_operational_states(work)
     if "mse_surface_proxy_mpa" not in work.columns:

@@ -8,7 +8,12 @@ import numpy as np
 import pandas as pd
 
 from src.data_processing.audit import run_data_audit
-from src.data_processing.cleaning import chronological_split, clean_drilling_timeseries
+from src.data_processing.cleaning import (
+    chronological_split,
+    clean_drilling_timeseries,
+    clean_drilling_timeseries_with_log,
+    detect_frozen_sensors_and_spikes,
+)
 from src.data_processing.loader import (
     convert_csv_to_parquet,
     load_drillsense_csv,
@@ -87,3 +92,33 @@ def test_chronological_split_has_no_temporal_leakage() -> None:
     assert (len(train), len(val), len(test)) == (70, 15, 15)
     assert train["timestamp"].max() < val["timestamp"].min()
     assert val["timestamp"].max() < test["timestamp"].min()
+
+
+def test_frozen_sensor_and_spike_watchdog_with_audit_log() -> None:
+    n = 30
+    ts = pd.date_range("2023-06-10 09:00:00", periods=n, freq="10s", tz="UTC")
+    rng = np.random.default_rng(7)
+    torque = rng.normal(14_000.0, 200.0, size=n)
+    rop = rng.normal(0.015, 0.0005, size=n)
+    # Inject 12 frozen samples in active drilling
+    torque[10:22] = 14_000.0
+    rop[10:22] = 0.015
+    # Inject a sharp torque spike at index 26
+    torque[26] = 45_000.0
+
+    df = pd.DataFrame(
+        {
+            "timestamp": ts,
+            "rop_m_s": rop,
+            "rpm_rev_min": np.full(n, 100.0),
+            "torque_nm": torque,
+            "spp_pa": np.full(n, 15e6),
+        }
+    )
+    cleaned, log = clean_drilling_timeseries_with_log(df)
+    assert log["input_rows"] == n
+    assert log["output_rows"] == n
+    assert log["frozen_sensor_rows"] >= 2
+    assert log["spike_rows"] >= 1
+    assert bool(cleaned.loc[21, "frozen_sensor_flag"]) is True
+    assert bool(cleaned.loc[26, "sensor_spike_flag"]) is True

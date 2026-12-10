@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from src.anomaly_detection.postprocessing import apply_persistence_filter
+from src.data_processing.cleaning import detect_frozen_sensors_and_spikes
 from src.physics.features import PhysicsResidualModel, engineer_physics_features
 
 
@@ -99,15 +100,21 @@ def run_synthetic_robustness_suite(
             duration_samples=duration,
             random_state=random_state,
         )
-        # Recompute physics features & residuals on the injected test sequence
+        # Recompute physics features, sensor QA flags & residuals on the injected test sequence
+        injected = detect_frozen_sensors_and_spikes(injected)
         injected = engineer_physics_features(injected, rolling_window=18)
         if residual_model is not None:
             injected = residual_model.transform(injected)
 
         scored = detector.score_and_flag(injected, prefix=prefix)
         raw_flags = scored[f"{prefix}_is_anomaly"].to_numpy(dtype=bool)
+        qa_flags = (
+            scored["frozen_sensor_flag"].to_numpy(dtype=bool)
+            | scored["sensor_spike_flag"].to_numpy(dtype=bool)
+        )
+        combined_flags = raw_flags | qa_flags
         kept_flags = apply_persistence_filter(
-            raw_flags,
+            combined_flags,
             operational_state=scored.get("operational_state"),
             min_consecutive=min_consecutive,
         )

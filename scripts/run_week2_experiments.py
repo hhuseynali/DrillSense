@@ -267,6 +267,46 @@ def main() -> None:
     rob_csv = tables_dir / "week2_synthetic_robustness.csv"
     rob_df.to_csv(rob_csv, index=False)
 
+    # Pre-TD Active Drilling Campaign 70/15/15 Chronological Evaluation
+    print("Running Pre-TD Active Drilling Campaign 70/15/15 split...")
+    drill_indices = np.flatnonzero((df["operational_state"] == "drilling").to_numpy())
+    last_drill_idx = int(drill_indices[-1])
+    pre_td_df = df.iloc[: last_drill_idx + 1].copy().reset_index(drop=True)
+    pt_train, pt_val, pt_test = chronological_split(pre_td_df, train_frac=0.70, val_frac=0.15)
+    pt_eval = pt_test.copy()
+    pt_rows: list[dict] = []
+
+    pt_mad = StateConditionedMADBaseline(feature_cols=PHYSICS_FEATURES, z_threshold=3.5).fit(pt_train)
+    pt_val_mad = pt_mad.score_and_flag(pt_val)
+    pt_mad.z_threshold = float(np.nanquantile(pt_val_mad["mad_anomaly_score"].to_numpy(), 0.95))
+    pt_sc_mad = pt_mad.score_and_flag(pt_eval)
+    pt_eval["pt_d0_score"] = pt_sc_mad["mad_anomaly_score"]
+    pt_eval["pt_d0_flag"] = apply_persistence_filter(pt_sc_mad["mad_is_anomaly"], pt_eval["operational_state"], min_consecutive=3)
+    pt_rows.append({"experiment": "Exp D0 — MAD Baseline (State-Cond + Physics)", **compute_unsupervised_eval_metrics(pt_eval, "pt_d0_flag", "pt_d0_score")})
+
+    for exp_name, feats, state_cond, prefix in [
+        ("Exp A — Raw + Unconditioned IForest", RAW_FEATURES, False, "pt_a"),
+        ("Exp B — Physics + Unconditioned IForest", PHYSICS_FEATURES, False, "pt_b"),
+        ("Exp C — State-Cond + Physics + IForest", PHYSICS_FEATURES, True, "pt_c"),
+    ]:
+        mod = DrillSenseIsolationForest(feature_cols=feats, state_conditioned=state_cond, target_val_alert_rate=0.05, random_state=42).fit(pt_train)
+        mod.calibrate_threshold(pt_val)
+        sc = mod.score_and_flag(pt_eval, prefix=prefix)
+        pt_eval[f"{prefix}_score"] = sc[f"{prefix}_score"]
+        pt_eval[f"{prefix}_flag"] = apply_persistence_filter(sc[f"{prefix}_is_anomaly"], pt_eval["operational_state"], min_consecutive=3)
+        pt_rows.append({"experiment": exp_name, **compute_unsupervised_eval_metrics(pt_eval, f"{prefix}_flag", f"{prefix}_score")})
+
+    pt_lof = DrillSenseLOF(feature_cols=PHYSICS_FEATURES, state_conditioned=True, n_neighbors=20, max_fit_samples=25_000, target_val_alert_rate=0.05, random_state=42).fit(pt_train)
+    pt_lof.calibrate_threshold(pt_val)
+    sc_pt_lof = pt_lof.score_and_flag(pt_eval, prefix="pt_d1")
+    pt_eval["pt_d1_score"] = sc_pt_lof["pt_d1_score"]
+    pt_eval["pt_d1_flag"] = apply_persistence_filter(sc_pt_lof["pt_d1_is_anomaly"], pt_eval["operational_state"], min_consecutive=3)
+    pt_rows.append({"experiment": "Exp D1 — State-Cond + Physics + LOF", **compute_unsupervised_eval_metrics(pt_eval, "pt_d1_flag", "pt_d1_score")})
+
+    pt_comp_df = pd.DataFrame(pt_rows).drop(columns=["state_alert_counts"])
+    pt_comp_csv = tables_dir / "week2_pre_td_active_drilling_comparison.csv"
+    pt_comp_df.to_csv(pt_comp_csv, index=False)
+
     elapsed = time.perf_counter() - t0
     report_path = reports_dir / "week2_experiments_report.md"
     lines = [
@@ -277,9 +317,13 @@ def main() -> None:
         "- **Threshold Calibration:** Strict `5.0%` quantile on `val_df` (`0` leakage from `test_df`), followed by `min_consecutive=3` (`30 s`) persistence filtering.",
         f"- **Total Pipeline Runtime:** `{elapsed:.2f} s`",
         "",
-        "## 1. Unsupervised Experiment Comparison on Unseen Test Partition",
+        "## 1. Unsupervised Experiment Comparison on Full-Campaign Test Partition (Post-TD)",
         "",
         _df_to_markdown(comp_df),
+        "",
+        f"## 1b. Pre-TD Active Drilling Campaign Test Partition (`{len(pt_test):,}` rows, `{int(pt_comp_df['drilling_samples'].iloc[0]):,}` active drilling)",
+        "",
+        _df_to_markdown(pt_comp_df),
         "",
         "## 2. Pairwise Model Agreement on Active Drilling",
         "",

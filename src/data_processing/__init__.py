@@ -1,7 +1,12 @@
 """Data ingestion, SI unit normalization, auditing, and physics-aware cleaning."""
 
 from src.data_processing.audit import DataAuditResult, format_audit_markdown, run_data_audit
-from src.data_processing.cleaning import chronological_split, clean_drilling_timeseries
+from src.data_processing.cleaning import (
+    chronological_split,
+    clean_drilling_timeseries,
+    clean_drilling_timeseries_with_log,
+    detect_frozen_sensors_and_spikes,
+)
 from src.data_processing.loader import (
     PASON_FIELD_ALIASES,
     PASON_NULL_SENTINELS,
@@ -56,7 +61,9 @@ __all__ = [
     "RPM_TO_RAD_PER_S",
     "chronological_split",
     "clean_drilling_timeseries",
+    "clean_drilling_timeseries_with_log",
     "convert_csv_to_parquet",
+    "detect_frozen_sensors_and_spikes",
     "format_audit_markdown",
     "ft_to_m",
     "ftlbf_to_nm",

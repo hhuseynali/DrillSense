@@ -135,3 +135,4 @@ def test_synthetic_robustness_suite_runs_cleanly() -> None:
     assert bool(rob["is_synthetic"].all()) is True
     assert rob.loc[rob["fault_type"] == "torque_step_stick_slip", "synthetic_recall_pct"].iloc[0] >= 50.0
     assert rob.loc[rob["fault_type"] == "rop_collapse_founder", "synthetic_recall_pct"].iloc[0] >= 50.0
+    assert rob.loc[rob["fault_type"] == "frozen_sensor", "synthetic_recall_pct"].iloc[0] >= 30.0

@@ -3,9 +3,9 @@
 - **Dataset:** Utah FORGE Well 16B(78)-32 (`746,904` rows, chronological 70% / 15% / 15% split)
 - **Train / Val / Test:** `522,833` / `112,035` / `112,036` rows
 - **Threshold Calibration:** Strict `5.0%` quantile on `val_df` (`0` leakage from `test_df`), followed by `min_consecutive=3` (`30 s`) persistence filtering.
-- **Total Pipeline Runtime:** `21.02 s`
+- **Total Pipeline Runtime:** `38.60 s`
 
-## 1. Unsupervised Experiment Comparison on Unseen Test Partition
+## 1. Unsupervised Experiment Comparison on Full-Campaign Test Partition (Post-TD)
 
 | experiment | n_rows | n_alerts | alert_rate_pct | drilling_samples | drilling_alerts | drilling_alert_rate_pct | alerts_per_hour | transition_alert_share_pct | n_events | median_event_dur_sec | max_event_dur_sec |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -14,6 +14,16 @@
 | Exp B — Physics + Unconditioned IForest | 112036 | 164 | 0.146 | 0 | 0 | 0.0 | 0.527 | 20.73 | 32 | 30.0 | 280.0 |
 | Exp C — State-Cond + Physics + IForest | 112036 | 3208 | 2.863 | 0 | 0 | 0.0 | 10.308 | 15.15 | 151 | 70.0 | 2980.0 |
 | Exp D1 — State-Cond + Physics + LOF | 112036 | 8300 | 7.408 | 0 | 0 | 0.0 | 26.669 | 14.29 | 581 | 40.0 | 8790.0 |
+
+## 1b. Pre-TD Active Drilling Campaign Test Partition (`95,194` rows, `3,075` active drilling)
+
+| experiment | n_rows | n_alerts | alert_rate_pct | drilling_samples | drilling_alerts | drilling_alert_rate_pct | alerts_per_hour | transition_alert_share_pct | n_events | median_event_dur_sec | max_event_dur_sec |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Exp D0 — MAD Baseline (State-Cond + Physics) | 95194 | 742 | 0.779 | 3075 | 0 | 0.0 | 2.806 | 63.48 | 84 | 60.0 | 440.0 |
+| Exp A — Raw + Unconditioned IForest | 95194 | 466 | 0.49 | 3075 | 415 | 13.496 | 1.762 | 16.52 | 45 | 70.0 | 470.0 |
+| Exp B — Physics + Unconditioned IForest | 95194 | 1118 | 1.174 | 3075 | 1118 | 36.358 | 4.228 | 12.34 | 106 | 70.0 | 650.0 |
+| Exp C — State-Cond + Physics + IForest | 95194 | 868 | 0.912 | 3075 | 143 | 4.65 | 3.283 | 47.24 | 193 | 40.0 | 240.0 |
+| Exp D1 — State-Cond + Physics + LOF | 95194 | 7892 | 8.29 | 3075 | 44 | 1.431 | 29.846 | 4.16 | 321 | 50.0 | 29220.0 |
 
 ## 2. Pairwise Model Agreement on Active Drilling
 
@@ -31,11 +41,11 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | torque_step_stick_slip | True | 15 | 15 | 100.0 | 0.0 | 0.0 | Exp C — State-Cond IForest |
 | rop_collapse_founder | True | 15 | 5 | 33.33 | 30.0 | 0.0 | Exp C — State-Cond IForest |
-| frozen_sensor | True | 15 | 0 | 0.0 | nan | 0.0 | Exp C — State-Cond IForest |
+| frozen_sensor | True | 15 | 6 | 40.0 | 90.0 | 0.0 | Exp C — State-Cond IForest |
 | noise_spike | True | 15 | 0 | 0.0 | nan | 0.0 | Exp C — State-Cond IForest |
 | torque_step_stick_slip | True | 15 | 0 | 0.0 | nan | 0.0 | Exp D1 — State-Cond LOF |
 | rop_collapse_founder | True | 15 | 0 | 0.0 | nan | 0.0 | Exp D1 — State-Cond LOF |
-| frozen_sensor | True | 15 | 0 | 0.0 | nan | 0.0 | Exp D1 — State-Cond LOF |
+| frozen_sensor | True | 15 | 6 | 40.0 | 90.0 | 0.0 | Exp D1 — State-Cond LOF |
 | noise_spike | True | 15 | 0 | 0.0 | nan | 0.0 | Exp D1 — State-Cond LOF |
 
 ## 4. Top Explained Active-Drilling Events (Exp C, Spec Section 11)

@@ -1,9 +1,9 @@
 fault_type,is_synthetic,injected_samples,detected_samples,synthetic_recall_pct,detection_latency_sec,background_alert_rate_pct,model
 torque_step_stick_slip,True,15,15,100.0,0.0,0.0,Exp C — State-Cond IForest
 rop_collapse_founder,True,15,5,33.33,30.0,0.0,Exp C — State-Cond IForest
-frozen_sensor,True,15,0,0.0,,0.0,Exp C — State-Cond IForest
+frozen_sensor,True,15,6,40.0,90.0,0.0,Exp C — State-Cond IForest
 noise_spike,True,15,0,0.0,,0.0,Exp C — State-Cond IForest
 torque_step_stick_slip,True,15,0,0.0,,0.0,Exp D1 — State-Cond LOF
 rop_collapse_founder,True,15,0,0.0,,0.0,Exp D1 — State-Cond LOF
-frozen_sensor,True,15,0,0.0,,0.0,Exp D1 — State-Cond LOF
+frozen_sensor,True,15,6,40.0,90.0,0.0,Exp D1 — State-Cond LOF
 noise_spike,True,15,0,0.0,,0.0,Exp D1 — State-Cond LOF

@@ -87,15 +87,28 @@ An important dataset finding is that Well 16B(78)-32 reached total depth (`3,339
 
 ![Week 2 Experiments A-D Comparison](figures/fig3_experiments_comparison.png)
 
-### 6.2 Active-Drilling Agreement & Case Study (`Validation` Active Drilling, `3,075` Rows)
+### 6.2 Pre-TD Active Drilling Campaign Test Partition (`95,194` Rows, `3,075` Active Drilling)
+To evaluate unseen active-drilling performance without the post-TD zero-drilling artifact, the 70/15/15 split was also evaluated on the Pre-TD drilling campaign (`week2_pre_td_active_drilling_comparison.csv`):
+
+| Experiment | Total Test Alerts | Drilling Samples | Drilling Alerts | Drilling Alert Rate (%) | Transition Share (%) |
+|---|---:|---:|---:|---:|---:|
+| **Exp D0 — MAD Baseline** | 742 | 3,075 | 0 | 0.000% | 63.48% |
+| **Exp A — Raw + Unconditioned IForest** | 466 | 3,075 | 415 | 13.496% | 16.52% |
+| **Exp B — Physics + Unconditioned IForest** | 1,118 | 3,075 | 1,118 | 36.358% | 12.34% |
+| **Exp C — State-Cond + Physics + IForest** | 868 | 3,075 | 143 | **4.650%** | 47.24% |
+| **Exp D1 — State-Cond + Physics + LOF** | 7,892 | 3,075 | 44 | 1.431% | 4.16% |
+
+Notably, unconditioned global thresholds (`Exp A` `13.496%`, `Exp B` `36.358%`) severely over-alerted on active drilling, whereas state-conditioned **Exp C** matched the `5.0%` validation calibration budget (`4.650%`).
+
+### 6.3 Active-Drilling Agreement & Case Study (`Validation` Active Drilling, `3,075` Rows)
 On unseen active `drilling` rows in `val_df`, `Exp B` and `Exp C` exhibited moderate score correlation (`Spearman = 0.6093`) but low binary overlap (`Jaccard = 0.0374`) because state conditioning recalibrates the decision boundary specifically to active-drilling variance. `Exp C` (IForest) and `Exp D1` (LOF) showed near-zero overlap (`Jaccard = 0.0`, `Spearman = 0.0042`), reflecting isolation trees vs. local density sensitivity.
 
 Case study **`EVT-0006`** (`2023-07-03 14:20:20` → `14:21:50 UTC`, `100 s`, peak score `0.102`) demonstrates explainable physics-informed detection: `mse_surface_proxy_mpa` surged to `6,642.8 MPa` (`15.17x` state median `437.8 MPa`), torque exceeded physics expectation by `+2.78 kN·m`, and ROP fell `63.06 m/hr` below expectation.
 
 ![Case Study EVT-0006](figures/fig4_event_case_study.png)
 
-### 6.3 Controlled Synthetic Fault Robustness (`is_synthetic=True`)
-In controlled perturbation tests on a clean active-drilling slice, **Exp C (State-Cond IForest)** achieved **`100.0%` recall (`0.0 s` latency)** on `torque_step_stick_slip` and **`33.33%` recall (`30.0 s` latency)** on `rop_collapse_founder` with `0.0%` background false alerts, whereas **Exp D1 (LOF)** yielded `0.0%` recall under the conservative `5%` validation threshold. Neither model detected `frozen_sensor` or `noise_spike` perturbations without dedicated signal-variance checks.
+### 6.4 Controlled Synthetic Fault Robustness (`is_synthetic=True`)
+In controlled perturbation tests on a clean active-drilling slice (including the `frozen_sensor_flag` / `sensor_spike_flag` QA watchdog), **Exp C (State-Cond IForest)** achieved **`100.0%` recall (`0.0 s` latency)** on `torque_step_stick_slip`, **`40.0%` recall (`90.0 s` latency)** on `frozen_sensor`, and **`33.33%` recall (`30.0 s` latency)** on `rop_collapse_founder` with `0.0%` background false alerts, whereas **Exp D1 (LOF)** achieved `40.0%` on `frozen_sensor` and `0.0%` on torque/ROP faults under the conservative `5%` validation threshold. Neither model flagged alternating `noise_spike` bursts across 3 consecutive samples.
 
 ---
 

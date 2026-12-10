@@ -21,6 +21,14 @@
 - **Bit Diameter Caveat:** The raw `Bit Size (UNITS)` channel contains an uncalibrated constant `50.0` / `-999.25`; DrillSense uses `Hole Diameter (in)` (`99.9997%` complete) for accurate cross-sectional area $A_b$.
 - **Zero ROP Preservation:** `87.71%` of `rop_m_s` values equal `0.0`, representing valid non-drilling states (`idle`, `circulating`, `tripping`, `connection`) rather than missing data.
 
-## 4. Intended Use & Domain Limitations
+## 4. Verified File Checksums (SHA-256)
+
+| File | Size (MB) | SHA-256 Checksum |
+|---|---:|---|
+| `data/raw/16B_Pason.zip` | 129.39 | `858a6eaf56c2cb3cbf45b59f431e59f82fc0ef2502ced244608d4d7b76ac54a2` |
+| `data/raw/utah_forge_16B_pason_10s.csv` | 1,734.83 | `7764504c5b08c6be335732dcd4178cd8ed1de61d09d748cf91f30d512006f5ea` |
+| `data/processed/utah_forge_16B_si.parquet` | 12.79 | `262455c4f145d8cf3932a98cd9d367828cfeeebfd9b1cc743c0a85a6f36e8570` |
+
+## 5. Intended Use & Domain Limitations
 - **Intended Use:** Methodological validation of physics-informed, operational-state-conditioned unsupervised drilling anomaly detection (Experiments A–D).
 - **Not Intended For:** Direct deployment as a real-time rig control system, confirmed stuck-pipe/failure diagnosis (no ground-truth failure labels exist in the public log), or automatic generalization to sedimentary oil & gas wells without domain recalibration.
