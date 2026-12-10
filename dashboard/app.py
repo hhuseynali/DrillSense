@@ -113,6 +113,32 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             [data-testid="stSidebar"] h3 {{
                 color: #0F172A !important;
             }}
+            /* Header & sidebar toggle / menu icons next to logo */
+            [data-testid="stHeader"] button,
+            [data-testid="stHeader"] button *,
+            [data-testid="stHeader"] svg,
+            [data-testid="stToolbar"] button,
+            [data-testid="stToolbar"] button *,
+            [data-testid="stToolbar"] svg,
+            [data-testid="stMainMenu"] button,
+            [data-testid="stMainMenu"] button *,
+            [data-testid="stMainMenu"] svg,
+            [data-testid="stExpandSidebarButton"],
+            [data-testid="stExpandSidebarButton"] *,
+            [data-testid="stSidebarCollapseButton"],
+            [data-testid="stSidebarCollapseButton"] *,
+            [data-testid="stSidebarHeader"] button,
+            [data-testid="stSidebarHeader"] button *,
+            [data-testid="stSidebarHeader"] svg {{
+                color: #0F172A !important;
+                fill: #0F172A !important;
+            }}
+            [data-testid="stHeader"] button:hover,
+            [data-testid="stExpandSidebarButton"]:hover,
+            [data-testid="stSidebarCollapseButton"]:hover,
+            [data-testid="stSidebarHeader"] button:hover {{
+                background-color: #E2E8F0 !important;
+            }}
             [data-testid="stMain"] h1,
             [data-testid="stMain"] h2,
             [data-testid="stMain"] h3,
@@ -205,12 +231,22 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
                 border-color: #CBD5E1 !important;
             }}
             [data-baseweb="popover"],
+            [data-baseweb="menu"],
+            [data-testid="stMainMenuPopover"],
+            [data-testid="stMainMenuList"],
+            [role="menu"],
+            [role="menuitem"],
             [role="listbox"],
             [role="option"] {{
                 background-color: #FFFFFF !important;
                 color: #0F172A !important;
             }}
-            [role="option"]:hover {{
+            [role="menuitem"] *,
+            [data-testid="stMainMenuList"] * {{
+                color: #0F172A !important;
+            }}
+            [role="option"]:hover,
+            [role="menuitem"]:hover {{
                 background-color: #E2E8F0 !important;
             }}
             code {{
@@ -242,6 +278,31 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         [data-testid="stSidebar"] h2,
         [data-testid="stSidebar"] h3 {{
             color: #F1F5F9 !important;
+        }}
+        [data-testid="stHeader"] button,
+        [data-testid="stHeader"] button *,
+        [data-testid="stHeader"] svg,
+        [data-testid="stToolbar"] button,
+        [data-testid="stToolbar"] button *,
+        [data-testid="stToolbar"] svg,
+        [data-testid="stMainMenu"] button,
+        [data-testid="stMainMenu"] button *,
+        [data-testid="stMainMenu"] svg,
+        [data-testid="stExpandSidebarButton"],
+        [data-testid="stExpandSidebarButton"] *,
+        [data-testid="stSidebarCollapseButton"],
+        [data-testid="stSidebarCollapseButton"] *,
+        [data-testid="stSidebarHeader"] button,
+        [data-testid="stSidebarHeader"] button *,
+        [data-testid="stSidebarHeader"] svg {{
+            color: #F1F5F9 !important;
+            fill: #F1F5F9 !important;
+        }}
+        [data-testid="stHeader"] button:hover,
+        [data-testid="stExpandSidebarButton"]:hover,
+        [data-testid="stSidebarCollapseButton"]:hover,
+        [data-testid="stSidebarHeader"] button:hover {{
+            background-color: #1E293B !important;
         }}
         [data-testid="stMain"] h1,
         [data-testid="stMain"] h2,
@@ -299,12 +360,22 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             border-color: #26334D !important;
         }}
         [data-baseweb="popover"],
+        [data-baseweb="menu"],
+        [data-testid="stMainMenuPopover"],
+        [data-testid="stMainMenuList"],
+        [role="menu"],
+        [role="menuitem"],
         [role="listbox"],
         [role="option"] {{
             background-color: #131C31 !important;
             color: #F1F5F9 !important;
         }}
-        [role="option"]:hover {{
+        [role="menuitem"] *,
+        [data-testid="stMainMenuList"] * {{
+            color: #F1F5F9 !important;
+        }}
+        [role="option"]:hover,
+        [role="menuitem"]:hover {{
             background-color: #1E293B !important;
         }}
         </style>
