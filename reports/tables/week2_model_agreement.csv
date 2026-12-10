@@ -1,0 +1,6 @@
+partition,model_a,model_b,jaccard_overlap,spearman_corr,intersection_count,union_count
+Validation active drilling (Test is 100% post-TD non-drilling),Exp A (Raw IF),Exp B (Phys IF),1.0,0.2331,3048,3048
+Validation active drilling (Test is 100% post-TD non-drilling),Exp B (Phys IF),Exp C (State IF),0.0374,0.6093,114,3048
+Validation active drilling (Test is 100% post-TD non-drilling),Exp C (State IF),Exp D1 (State LOF),0.0,0.0042,0,203
+Validation active drilling (Test is 100% post-TD non-drilling),Exp C (State IF),Exp D0 (MAD Base),0.0498,0.3241,114,2288
+Validation active drilling (Test is 100% post-TD non-drilling),Exp D1 (State LOF),Exp D0 (MAD Base),0.0389,-0.299,89,2288

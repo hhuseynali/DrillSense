@@ -1,0 +1,6 @@
+experiment,n_rows,n_alerts,alert_rate_pct,drilling_samples,drilling_alerts,drilling_alert_rate_pct,alerts_per_hour,transition_alert_share_pct,n_events,median_event_dur_sec,max_event_dur_sec
+Exp D0 — MAD Baseline (State-Cond + Physics),112036,5151,4.598,0,0,0.0,16.551,37.78,349,70.0,8210.0
+Exp A — Raw + Unconditioned IForest,112036,3009,2.686,0,0,0.0,9.668,7.81,68,100.0,3030.0
+Exp B — Physics + Unconditioned IForest,112036,164,0.146,0,0,0.0,0.527,20.73,32,30.0,280.0
+Exp C — State-Cond + Physics + IForest,112036,3208,2.863,0,0,0.0,10.308,15.15,151,70.0,2980.0
+Exp D1 — State-Cond + Physics + LOF,112036,8300,7.408,0,0,0.0,26.669,14.29,581,40.0,8790.0
