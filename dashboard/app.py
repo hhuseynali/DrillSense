@@ -114,10 +114,66 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
                 background-color: #FFFFFF !important;
                 border-color: #CBD5E1 !important;
             }
-            [data-baseweb="select"] > div, [data-baseweb="input"] > div {
+            /* Segmented controls (React Aria in Streamlit 1.68) */
+            button[data-variant="segmented_control"],
+            button[data-variant="segmented_control"][role="radio"] {
+                background-color: #E2E8F0 !important;
+                color: #0F172A !important;
+                border-color: #CBD5E1 !important;
+            }
+            button[data-variant="segmented_control"] *,
+            button[data-variant="segmented_control"][role="radio"] * {
+                color: #0F172A !important;
+            }
+            button[data-variant="segmented_control"][aria-checked="true"],
+            button[data-variant="segmented_control"][data-selected="true"] {
+                background-color: #0F766E !important;
+                color: #FFFFFF !important;
+                border-color: #0F766E !important;
+            }
+            button[data-variant="segmented_control"][aria-checked="true"] *,
+            button[data-variant="segmented_control"][data-selected="true"] * {
+                color: #FFFFFF !important;
+            }
+            /* Metric delta pills & sparklines (invert once on stMetricChart only) */
+            [data-testid="stMetricDelta"] {
+                background-color: #E2E8F0 !important;
+                color: #334155 !important;
+            }
+            [data-testid="stMetricDelta"] * {
+                color: #334155 !important;
+            }
+            [data-testid="stMetricChart"] {
+                filter: invert(0.92) hue-rotate(180deg);
+                border-radius: 6px;
+            }
+            /* File uploader & inputs */
+            [data-testid="stFileUploaderDropzone"] {
+                background-color: #FFFFFF !important;
+                border-color: #CBD5E1 !important;
+                color: #0F172A !important;
+            }
+            [data-testid="stFileUploaderDropzone"] small,
+            [data-testid="stFileUploaderDropzone"] span {
+                color: #334155 !important;
+            }
+            [data-testid="stFileUploaderDropzone"] button,
+            [data-testid="stNumberInput"] button {
+                background-color: #E2E8F0 !important;
+                color: #0F172A !important;
+                border-color: #CBD5E1 !important;
+            }
+            [data-baseweb="select"] > div,
+            [data-baseweb="input"] > div,
+            [data-testid="stNumberInputContainer"],
+            [data-testid="stNumberInputContainer"] input {
                 background-color: #FFFFFF !important;
                 color: #0F172A !important;
                 border-color: #CBD5E1 !important;
+            }
+            code {
+                background-color: #E2E8F0 !important;
+                color: #0F172A !important;
             }
             </style>
             """
