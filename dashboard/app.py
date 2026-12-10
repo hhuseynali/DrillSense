@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import sys
 from pathlib import Path
 
@@ -906,9 +907,7 @@ def _render_sidebar() -> dict:
             st.logo(str(active_logo), icon_image=str(ICON_PATH), size="large")
 
         st.space("small")
-        with st.container(border=True, gap="small"):
-            st.caption(tr(lang, "sb_well_meta_1"))
-            st.caption(tr(lang, "sb_well_meta_2"))
+        meta_slot = st.empty()
 
         st.space("small")
         st.header(f":material/database: {tr(lang, 'sb_data_hdr')}")
@@ -989,6 +988,7 @@ def _render_sidebar() -> dict:
         "eval_partition": eval_partition or "val_and_test",
         "val_alert_rate": float(val_alert_rate),
         "min_consecutive": int(min_consecutive),
+        "meta_slot": meta_slot,
     }
 
 
@@ -1382,6 +1382,18 @@ def main() -> None:
         cfg["model_key"], bundle.model_label
     )
 
+    is_custom_csv = source_key == "src_uploaded"
+    well_display_name = Path(cfg["uploaded_name"]).stem if is_custom_csv else "Utah FORGE 16B(78)-32"
+    dt_val = bundle.audit.median_dt_sec
+    dt_str = f"{dt_val:g}" if dt_val is not None and np.isfinite(dt_val) else "—"
+    with cfg["meta_slot"].container(border=True, gap="small"):
+        if is_custom_csv:
+            st.caption(tr(lang, "sb_well_meta_custom_1", name=well_display_name))
+            st.caption(tr(lang, "sb_well_meta_custom_2", dt=dt_str, rows=len(df_si)))
+        else:
+            st.caption(tr(lang, "sb_well_meta_1"))
+            st.caption(tr(lang, "sb_well_meta_2"))
+
     max_depth = float(df_si["hole_depth_m"].max()) if "hole_depth_m" in df_si.columns else 0.0
     drill_mse_med = (
         float(df_si.loc[df_si.get("operational_state") == "drilling", "mse_surface_proxy_mpa"].median())
@@ -1395,7 +1407,7 @@ def main() -> None:
         with hero_left:
             st.html(
                 '<div class="ds-eyebrow"><span class="ds-live-dot"></span>'
-                '<span>DRILLSENSE • UTAH FORGE 16B(78)-32 • PHYSICS-INFORMED AI</span></div>'
+                f'<span>DRILLSENSE • {html.escape(well_display_name.upper())} • PHYSICS-INFORMED AI</span></div>'
             )
             st.title(tr(lang, "hero_title"))
             st.caption(tr(lang, "hero_caption"))
@@ -1407,7 +1419,7 @@ def main() -> None:
         with hero_right:
             with st.container(border=True, gap="small", key="ds_hero_summary"):
                 st.markdown(f"**{tr(lang, 'well_summary_title')}**")
-                st.metric(tr(lang, "max_depth_lbl"), f"{max_depth:,.1f} m", "Utah FORGE 16B(78)-32", delta_color="off")
+                st.metric(tr(lang, "max_depth_lbl"), f"{max_depth:,.1f} m", well_display_name, delta_color="off")
                 st.metric(tr(lang, "med_mse_lbl"), drill_mse_str, tr(lang, "med_mse_sub"), delta_color="off")
 
     st.space("small")
