@@ -1,4 +1,4 @@
-"""DrillSense — İnteraktiv Qazma Anomaliyalarının Aşkarlanması və Təkrar Oynatma Paneli."""
+"""DrillSense — Interactive Drilling Anomaly Detection & Replay Dashboard (AZ / EN / RU / TR)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.i18n import (
+    LANGUAGE_LABELS,
+    MODEL_LABELS_BY_LANG,
+    STATE_LABELS_BY_LANG,
+    SUPPORTED_LANGUAGES,
+    tr,
+)
 from src.pipeline import (
-    MODEL_LABELS_AZ,
     PipelineBundle,
     load_enriched_or_csv,
     run_drillsense_pipeline,
@@ -28,15 +34,6 @@ WEEK2_TABLES_DIR = PROJECT_ROOT / "reports" / "tables"
 LOGO_PATH = PROJECT_ROOT / "assets" / "drillsense_logo.svg"
 ICON_PATH = PROJECT_ROOT / "assets" / "drillsense_icon.svg"
 
-STATE_LABELS_AZ: dict[str, str] = {
-    "drilling": "Qazma",
-    "circulating": "Dövriyyə",
-    "connection": "Birləşmə",
-    "tripping": "Boruların hərəkəti",
-    "idle": "Boşdayanma",
-    "unknown": "Naməlum",
-}
-
 STATE_COLORS: dict[str, str] = {
     "drilling": "#0F766E",
     "circulating": "#0284C7",
@@ -46,7 +43,6 @@ STATE_COLORS: dict[str, str] = {
     "unknown": "#EA580C",
 }
 
-_GRID_COLOR = "rgba(148, 163, 184, 0.22)"
 _CHART_LEGEND = {
     "orientation": "h",
     "yanchor": "top",
@@ -57,7 +53,7 @@ _CHART_LEGEND = {
 }
 
 st.set_page_config(
-    page_title="DrillSense — Qazma anomaliyalarının analitik paneli",
+    page_title="DrillSense — Drilling Anomaly Analytics",
     page_icon=":material/precision_manufacturing:",
     layout="wide",
 )
@@ -68,13 +64,117 @@ def _init_session_state() -> None:
         "replay_cursor": 60,
         "replay_playing": False,
         "last_data_sig": None,
+        "ui_lang": "az",
+        "ui_theme": "dark",
     }
     for key, val in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = val
 
 
-@st.cache_data(show_spinner="SI normallaşdırılmış qazma jurnalı yüklənir...")
+def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
+    """Apply crisp 1-click Dark or Light palette and return (plotly_font_color, plotly_grid_color)."""
+    if theme_mode == "light":
+        st.html(
+            """
+            <style>
+            :root { color-scheme: light; }
+            .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {
+                background-color: #F8FAFC !important;
+                color: #0F172A !important;
+            }
+            [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
+                background-color: #EFF4F8 !important;
+                color: #0F172A !important;
+                border-right: 1px solid #CBD5E1 !important;
+            }
+            [data-testid="stSidebar"] p,
+            [data-testid="stSidebar"] span,
+            [data-testid="stSidebar"] label,
+            [data-testid="stSidebar"] h1,
+            [data-testid="stSidebar"] h2,
+            [data-testid="stSidebar"] h3 {
+                color: #0F172A !important;
+            }
+            [data-testid="stMain"] h1,
+            [data-testid="stMain"] h2,
+            [data-testid="stMain"] h3,
+            [data-testid="stMain"] h4,
+            [data-testid="stMain"] p,
+            [data-testid="stMain"] label,
+            [data-testid="stMain"] [data-testid="stMetricValue"],
+            [data-testid="stMain"] [data-testid="stMetricLabel"] {
+                color: #0F172A !important;
+            }
+            [data-testid="stVerticalBlockBorderWrapper"] {
+                background-color: #FFFFFF !important;
+                border-color: #CBD5E1 !important;
+            }
+            [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
+                background-color: #FFFFFF !important;
+                border-color: #CBD5E1 !important;
+            }
+            [data-baseweb="select"] > div, [data-baseweb="input"] > div {
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                border-color: #CBD5E1 !important;
+            }
+            </style>
+            """
+        )
+        return "#0F172A", "rgba(100, 116, 139, 0.22)"
+
+    st.html(
+        """
+        <style>
+        :root { color-scheme: dark; }
+        .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {
+            background-color: #0B1120 !important;
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {
+            background-color: #070B14 !important;
+            color: #F1F5F9 !important;
+            border-right: 1px solid #26334D !important;
+        }
+        [data-testid="stSidebar"] p,
+        [data-testid="stSidebar"] span,
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] h1,
+        [data-testid="stSidebar"] h2,
+        [data-testid="stSidebar"] h3 {
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stMain"] h1,
+        [data-testid="stMain"] h2,
+        [data-testid="stMain"] h3,
+        [data-testid="stMain"] h4,
+        [data-testid="stMain"] p,
+        [data-testid="stMain"] label,
+        [data-testid="stMain"] [data-testid="stMetricValue"],
+        [data-testid="stMain"] [data-testid="stMetricLabel"] {
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #131C31 !important;
+            border-color: #26334D !important;
+        }
+        [data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #0F172A !important;
+            border-color: #26334D !important;
+        }
+        [data-baseweb="select"] > div, [data-baseweb="input"] > div {
+            background-color: #131C31 !important;
+            color: #F1F5F9 !important;
+            border-color: #26334D !important;
+        }
+        </style>
+        """
+    )
+    return "#F1F5F9", "rgba(148, 163, 184, 0.22)"
+
+
+@st.cache_data(show_spinner=False)
 def cached_load_data(
     uploaded_bytes: bytes | None,
     bit_diameter_in: float,
@@ -86,19 +186,19 @@ def cached_load_data(
             default_bit_diameter_in=bit_diameter_in,
             max_rows=max_rows,
         )
-        return df, "Yüklənmiş Pason CSV"
+        return df, "src_uploaded"
     if DEFAULT_PARQUET.exists():
         df = load_enriched_or_csv(
             parquet_path=DEFAULT_PARQUET,
             max_rows=max_rows,
         )
-        return df, "Utah FORGE 16B(78)-32 (tam jurnal)"
+        return df, "src_full"
     if CLOUD_SAMPLE_PARQUET.exists():
         df = load_enriched_or_csv(
             parquet_path=CLOUD_SAMPLE_PARQUET,
             max_rows=max_rows,
         )
-        return df, "Utah FORGE 16B(78)-32 (25 min sətir)"
+        return df, "src_cloud"
 
     ts = pd.date_range("2023-07-01 00:00:00", periods=300, freq="10s", tz="UTC")
     rng = np.random.default_rng(42)
@@ -122,10 +222,10 @@ def cached_load_data(
             "bit_diameter_m": 0.22225,
         }
     )
-    return demo_df, "Ehtiyat sintetik demo nümunəsi"
+    return demo_df, "src_demo"
 
 
-@st.cache_data(show_spinner="Fizika mühərriki və anomaliya modeli işlədilir...")
+@st.cache_data(show_spinner=False)
 def cached_run_pipeline(
     data_sig: str,
     df: pd.DataFrame,
@@ -133,6 +233,7 @@ def cached_run_pipeline(
     val_alert_rate: float,
     min_consecutive: int,
     eval_partition: str,
+    lang: str,
 ) -> PipelineBundle:
     _ = data_sig
     return run_drillsense_pipeline(
@@ -141,7 +242,7 @@ def cached_run_pipeline(
         target_val_alert_rate=val_alert_rate,
         min_consecutive=min_consecutive,
         eval_partition=eval_partition,
-        lang="az",
+        lang=lang,
     )
 
 
@@ -153,33 +254,43 @@ def _downsample_sparkline(series: pd.Series, n_pts: int = 36) -> list[float] | N
     return [round(float(v), 4) for v in clean.iloc[::step].head(n_pts)]
 
 
-def _apply_clean_chart_layout(fig: go.Figure, y_title: str, height: int = 310, log_y: bool = False) -> go.Figure:
-    fig.update_xaxes(showgrid=True, gridcolor=_GRID_COLOR)
+def _apply_clean_chart_layout(
+    fig: go.Figure,
+    y_title: str,
+    font_color: str,
+    grid_color: str,
+    height: int = 310,
+    log_y: bool = False,
+) -> go.Figure:
+    fig.update_xaxes(showgrid=True, gridcolor=grid_color, tickfont={"color": font_color})
     fig.update_yaxes(
         showgrid=True,
-        gridcolor=_GRID_COLOR,
+        gridcolor=grid_color,
         title_text=y_title,
+        title_font={"color": font_color},
+        tickfont={"color": font_color},
         type="log" if log_y else "linear",
     )
     fig.update_layout(
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
+        font={"color": font_color},
         hovermode="x unified",
-        legend=_CHART_LEGEND,
+        legend={**_CHART_LEGEND, "font": {"size": 12, "color": font_color}},
         margin={"l": 58, "r": 24, "t": 18, "b": 78},
     )
     return fig
 
 
-def _build_torque_figure(plot_df: pd.DataFrame) -> go.Figure:
+def _build_torque_figure(plot_df: pd.DataFrame, lang: str, font_color: str, grid_color: str) -> go.Figure:
     x_vals = plot_df["timestamp"] if "timestamp" in plot_df.columns else plot_df.index
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=x_vals,
             y=plot_df["torque_nm"] * 1e-3,
-            name="Faktiki moment",
+            name=tr(lang, "torque_leg_act"),
             line={"color": "#0284C7", "width": 1.6},
         )
     )
@@ -188,21 +299,21 @@ def _build_torque_figure(plot_df: pd.DataFrame) -> go.Figure:
             go.Scatter(
                 x=x_vals,
                 y=plot_df["torque_expected_nm"] * 1e-3,
-                name="Fizika gözləntisi",
+                name=tr(lang, "torque_leg_exp"),
                 line={"color": "#059669", "width": 1.5, "dash": "dash"},
             )
         )
-    return _apply_clean_chart_layout(fig, y_title="Moment (kN·m)", height=310)
+    return _apply_clean_chart_layout(fig, y_title=tr(lang, "torque_y"), font_color=font_color, grid_color=grid_color, height=310)
 
 
-def _build_rop_figure(plot_df: pd.DataFrame) -> go.Figure:
+def _build_rop_figure(plot_df: pd.DataFrame, lang: str, font_color: str, grid_color: str) -> go.Figure:
     x_vals = plot_df["timestamp"] if "timestamp" in plot_df.columns else plot_df.index
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=x_vals,
             y=plot_df["rop_m_s"] * 3600.0,
-            name="Faktiki ROP",
+            name=tr(lang, "rop_leg_act"),
             line={"color": "#7C3AED", "width": 1.6},
         )
     )
@@ -211,24 +322,26 @@ def _build_rop_figure(plot_df: pd.DataFrame) -> go.Figure:
             go.Scatter(
                 x=x_vals,
                 y=plot_df["rop_expected_m_s"] * 3600.0,
-                name="Fizika gözləntisi",
+                name=tr(lang, "torque_leg_exp"),
                 line={"color": "#EA580C", "width": 1.5, "dash": "dash"},
             )
         )
-    return _apply_clean_chart_layout(fig, y_title="ROP (m/saat)", height=310)
+    return _apply_clean_chart_layout(fig, y_title=tr(lang, "rop_y"), font_color=font_color, grid_color=grid_color, height=310)
 
 
-def _build_mse_figure(plot_df: pd.DataFrame, anom_pts: pd.DataFrame) -> go.Figure:
+def _build_mse_figure(
+    plot_df: pd.DataFrame, anom_pts: pd.DataFrame, lang: str, font_color: str, grid_color: str
+) -> go.Figure:
     x_vals = plot_df["timestamp"] if "timestamp" in plot_df.columns else plot_df.index
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=x_vals,
             y=plot_df["mse_surface_proxy_mpa"],
-            name="Səth MSE proksisi",
+            name=tr(lang, "mse_leg"),
             line={"color": "#0F766E", "width": 1.6},
             fill="tozeroy",
-            fillcolor="rgba(15, 118, 110, 0.09)",
+            fillcolor="rgba(15, 118, 110, 0.12)",
         )
     )
     if len(anom_pts) > 0:
@@ -239,15 +352,18 @@ def _build_mse_figure(plot_df: pd.DataFrame, anom_pts: pd.DataFrame) -> go.Figur
                 x=ax,
                 y=ay,
                 mode="markers",
-                name="Anomaliya siqnalı",
+                name=tr(lang, "anom_leg"),
                 marker={"color": "#DC2626", "size": 7, "symbol": "diamond"},
             )
         )
-    return _apply_clean_chart_layout(fig, y_title="MSE (MPa, loq.)", height=330, log_y=True)
+    return _apply_clean_chart_layout(
+        fig, y_title=tr(lang, "mse_y"), font_color=font_color, grid_color=grid_color, height=330, log_y=True
+    )
 
 
-def _render_telemetry_cards(df: pd.DataFrame, max_points: int = 2500) -> None:
-    """Telemetriya və MSE qrafiklərini 3 ayrı, nəfəs alan kartda göstər."""
+def _render_telemetry_cards(
+    df: pd.DataFrame, lang: str, font_color: str, grid_color: str, max_points: int = 2500
+) -> None:
     if len(df) > max_points:
         step = max(1, len(df) // max_points)
         plot_df = df.iloc[::step].copy()
@@ -256,45 +372,43 @@ def _render_telemetry_cards(df: pd.DataFrame, max_points: int = 2500) -> None:
     anom_pts = df[df["anomaly_kept"]].copy()
 
     with st.container(border=True, gap="small"):
-        st.markdown("#### :material/speed: Səth burucu momenti vs. fizika gözləntisi")
-        st.caption("Faktiki səth momenti ilə `HuberRegressor` fizika modelinin gözləntisi (`kN·m`).")
+        st.markdown(f"#### :material/speed: {tr(lang, 'torque_hdr')}")
+        st.caption(tr(lang, "torque_cap"))
         st.plotly_chart(
-            _build_torque_figure(plot_df),
+            _build_torque_figure(plot_df, lang, font_color, grid_color),
             width="stretch",
-            alt="Faktiki səth burucu momenti və fizika gözləntisini göstərən zaman xətti qrafiki.",
+            alt=tr(lang, "torque_hdr"),
         )
 
     st.space("small")
 
     with st.container(border=True, gap="small"):
-        st.markdown("#### :material/trending_up: Qazma sürəti (ROP) vs. fizika gözləntisi")
-        st.caption("Qazma irəliləmə sürəti (`m/saat`) — kəskin düşüşlər balta yeyilməsi və ya sərt lay siqnalı verə bilər.")
+        st.markdown(f"#### :material/trending_up: {tr(lang, 'rop_hdr')}")
+        st.caption(tr(lang, "rop_cap"))
         st.plotly_chart(
-            _build_rop_figure(plot_df),
+            _build_rop_figure(plot_df, lang, font_color, grid_color),
             width="stretch",
-            alt="Faktiki qazma sürəti və fizika gözləntisini göstərən zaman xətti qrafiki.",
+            alt=tr(lang, "rop_hdr"),
         )
 
     st.space("small")
 
     with st.container(border=True, gap="small"):
-        st.markdown("#### :material/bolt: Səth MSE proksisi və davamlı anomaliya siqnalları")
-        st.caption("Teale (1965) səthdən hesablanan xüsusi enerji (`MPa`, loqarifmik şkala) və `>= 30 s` təsdiqlənmiş siqnallar.")
+        st.markdown(f"#### :material/bolt: {tr(lang, 'mse_hdr')}")
+        st.caption(tr(lang, "mse_cap"))
         st.plotly_chart(
-            _build_mse_figure(plot_df, anom_pts),
+            _build_mse_figure(plot_df, anom_pts, lang, font_color, grid_color),
             width="stretch",
-            alt="Səth MSE proksisi və davamlı anomaliya siqnallarını göstərən loqarifmik zaman xətti qrafiki.",
+            alt=tr(lang, "mse_hdr"),
         )
 
 
-def _render_depth_log_cards(df: pd.DataFrame, max_points: int = 2000) -> None:
-    """Klassik neft-qaz quyu dərinlik loqu (dərinlik Y-oxunda yuxarıdan aşağı)."""
+def _render_depth_log_cards(
+    df: pd.DataFrame, lang: str, font_color: str, grid_color: str, max_points: int = 2000
+) -> None:
     drill_df = df[df["operational_state"] == "drilling"].dropna(subset=["hole_depth_m"]).copy()
     if len(drill_df) < 10:
-        st.info(
-            "Seçilmiş qiymətləndirmə pəncərəsində aktiv qazma dərinlik loqu üçün kifayət qədər nümunə yoxdur.",
-            title="Aktiv qazma nümunəsi azdır",
-        )
+        st.info(tr(lang, "depth_few"), title=tr(lang, "depth_few_title"))
         return
 
     if len(drill_df) > max_points:
@@ -307,43 +421,40 @@ def _render_depth_log_cards(df: pd.DataFrame, max_points: int = 2000) -> None:
     col_a, col_b = st.columns(2, gap="medium")
     with col_a:
         with st.container(border=True, gap="small"):
-            st.markdown("#### :material/straighten: Dərinlik üzrə ROP profili")
-            st.caption("Aktiv qazma intervalında qazma sürətinin dərinliklə dəyişməsi (`m/saat`).")
+            st.markdown(f"#### :material/straighten: {tr(lang, 'depth_rop_hdr')}")
+            st.caption(tr(lang, "depth_rop_cap"))
             fig_rop = go.Figure(
                 go.Scatter(
                     x=plot_d["rop_m_s"] * 3600.0,
                     y=plot_d["hole_depth_m"],
                     mode="markers",
-                    name="Faktiki ROP",
+                    name=tr(lang, "rop_leg_act"),
                     marker={"color": "#7C3AED", "size": 4, "opacity": 0.65},
                 )
             )
-            fig_rop.update_xaxes(title_text="ROP (m/saat)", showgrid=True, gridcolor=_GRID_COLOR)
-            fig_rop.update_yaxes(title_text="Ölçülən dərinlik (m)", autorange="reversed", showgrid=True, gridcolor=_GRID_COLOR)
+            fig_rop.update_xaxes(title_text=tr(lang, "rop_y"), showgrid=True, gridcolor=grid_color, tickfont={"color": font_color}, title_font={"color": font_color})
+            fig_rop.update_yaxes(title_text=tr(lang, "depth_y"), autorange="reversed", showgrid=True, gridcolor=grid_color, tickfont={"color": font_color}, title_font={"color": font_color})
             fig_rop.update_layout(
                 height=520,
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                legend=_CHART_LEGEND,
+                font={"color": font_color},
+                legend={**_CHART_LEGEND, "font": {"size": 12, "color": font_color}},
                 margin={"l": 60, "r": 20, "t": 16, "b": 70},
             )
-            st.plotly_chart(
-                fig_rop,
-                width="stretch",
-                alt="Ölçülən dərinliyə görə qazma sürəti (ROP) paylanmasını göstərən şaquli quyu loqu.",
-            )
+            st.plotly_chart(fig_rop, width="stretch", alt=tr(lang, "depth_rop_hdr"))
 
     with col_b:
         with st.container(border=True, gap="small"):
-            st.markdown("#### :material/bolt: Dərinlik üzrə səth MSE profili")
-            st.caption("Səth MSE proksisi (`MPa`, loq.) və anomal disfunksiya nöqtələri.")
+            st.markdown(f"#### :material/bolt: {tr(lang, 'depth_mse_hdr')}")
+            st.caption(tr(lang, "depth_mse_cap"))
             fig_mse = go.Figure()
             fig_mse.add_trace(
                 go.Scatter(
                     x=plot_d["mse_surface_proxy_mpa"],
                     y=plot_d["hole_depth_m"],
                     mode="markers",
-                    name="Normal MSE",
+                    name=tr(lang, "depth_norm_leg"),
                     marker={"color": "#0F766E", "size": 4, "opacity": 0.6},
                 )
             )
@@ -353,41 +464,40 @@ def _render_depth_log_cards(df: pd.DataFrame, max_points: int = 2000) -> None:
                         x=anom_d["mse_surface_proxy_mpa"],
                         y=anom_d["hole_depth_m"],
                         mode="markers",
-                        name="Anomaliya",
+                        name=tr(lang, "anom_leg"),
                         marker={"color": "#DC2626", "size": 7, "symbol": "diamond"},
                     )
                 )
-            fig_mse.update_xaxes(title_text="Səth MSE proksisi (MPa, loq.)", type="log", showgrid=True, gridcolor=_GRID_COLOR)
-            fig_mse.update_yaxes(title_text="Ölçülən dərinlik (m)", autorange="reversed", showgrid=True, gridcolor=_GRID_COLOR)
+            fig_mse.update_xaxes(title_text=tr(lang, "depth_mse_x"), type="log", showgrid=True, gridcolor=grid_color, tickfont={"color": font_color}, title_font={"color": font_color})
+            fig_mse.update_yaxes(title_text=tr(lang, "depth_y"), autorange="reversed", showgrid=True, gridcolor=grid_color, tickfont={"color": font_color}, title_font={"color": font_color})
             fig_mse.update_layout(
                 height=520,
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
-                legend=_CHART_LEGEND,
+                font={"color": font_color},
+                legend={**_CHART_LEGEND, "font": {"size": 12, "color": font_color}},
                 margin={"l": 60, "r": 20, "t": 16, "b": 70},
             )
-            st.plotly_chart(
-                fig_mse,
-                width="stretch",
-                alt="Ölçülən dərinliyə görə səth MSE proksisini və anomaliya siqnallarını göstərən şaquli quyu loqu.",
-            )
+            st.plotly_chart(fig_mse, width="stretch", alt=tr(lang, "depth_mse_hdr"))
 
 
-def _build_scada_gauge(title: str, value: float, max_val: float, warn_start: float, crit_start: float, unit: str) -> go.Figure:
+def _build_scada_gauge(
+    title: str, value: float, max_val: float, warn_start: float, crit_start: float, unit: str, font_color: str
+) -> go.Figure:
     val_clean = float(value) if np.isfinite(value) else 0.0
     fig = go.Figure(
         go.Indicator(
             mode="gauge+number",
             value=val_clean,
-            number={"suffix": f" {unit}", "font": {"size": 20}},
-            title={"text": title, "font": {"size": 14}},
+            number={"suffix": f" {unit}", "font": {"size": 20, "color": font_color}},
+            title={"text": title, "font": {"size": 14, "color": font_color}},
             gauge={
-                "axis": {"range": [0, max_val]},
+                "axis": {"range": [0, max_val], "tickfont": {"color": font_color}},
                 "bar": {"color": "#0F766E"},
                 "steps": [
-                    {"range": [0, warn_start], "color": "rgba(15, 118, 110, 0.16)"},
-                    {"range": [warn_start, crit_start], "color": "rgba(217, 119, 6, 0.22)"},
-                    {"range": [crit_start, max_val], "color": "rgba(220, 38, 38, 0.24)"},
+                    {"range": [0, warn_start], "color": "rgba(15, 118, 110, 0.18)"},
+                    {"range": [warn_start, crit_start], "color": "rgba(217, 119, 6, 0.24)"},
+                    {"range": [crit_start, max_val], "color": "rgba(220, 38, 38, 0.26)"},
                 ],
             },
         )
@@ -396,15 +506,18 @@ def _build_scada_gauge(title: str, value: float, max_val: float, warn_start: flo
         height=210,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
+        font={"color": font_color},
         margin={"l": 20, "r": 20, "t": 44, "b": 16},
     )
     return fig
 
 
-def _build_state_bar_figure(state_summary: pd.DataFrame) -> go.Figure:
-    """Əməliyyat vəziyyətlərinin saat üzrə üfüqi diaqramı."""
+def _build_state_bar_figure(
+    state_summary: pd.DataFrame, lang: str, font_color: str, grid_color: str
+) -> go.Figure:
+    state_map = STATE_LABELS_BY_LANG.get(lang, {})
     ordered = state_summary.sort_values("duration_hours", ascending=True)
-    labels = [STATE_LABELS_AZ.get(str(s), str(s)) for s in ordered["operational_state"]]
+    labels = [state_map.get(str(s), str(s)) for s in ordered["operational_state"]]
     colors = [STATE_COLORS.get(str(s), "#64748B") for s in ordered["operational_state"]]
 
     fig = go.Figure(
@@ -413,7 +526,7 @@ def _build_state_bar_figure(state_summary: pd.DataFrame) -> go.Figure:
             y=labels,
             orientation="h",
             marker_color=colors,
-            text=[f"{h:.1f} s ({p:.1f}%)" for h, p in zip(ordered["duration_hours"], ordered["share_pct"])],
+            text=[f"{h:.1f} h ({p:.1f}%)" for h, p in zip(ordered["duration_hours"], ordered["share_pct"])],
             textposition="auto",
         )
     )
@@ -421,11 +534,13 @@ def _build_state_bar_figure(state_summary: pd.DataFrame) -> go.Figure:
         height=310,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        xaxis_title="Müddət (saat)",
+        font={"color": font_color},
+        xaxis_title=tr(lang, "col_dur_h"),
         yaxis_title="",
         margin={"l": 10, "r": 24, "t": 16, "b": 40},
     )
-    fig.update_xaxes(showgrid=True, gridcolor=_GRID_COLOR)
+    fig.update_xaxes(showgrid=True, gridcolor=grid_color, tickfont={"color": font_color}, title_font={"color": font_color})
+    fig.update_yaxes(tickfont={"color": font_color})
     return fig
 
 
@@ -434,71 +549,92 @@ def _render_sidebar() -> dict:
         st.logo(str(LOGO_PATH), icon_image=str(ICON_PATH), size="large")
 
     with st.sidebar:
-        with st.container(border=True, gap="small"):
-            st.caption("Quyu: **Utah FORGE 16B(78)-32**")
-            st.caption("Kadr: **10 s**  ·  Bölgə: **Milford, Utah**")
+        cur_lang = st.session_state.get("ui_lang", "az")
+        st.header(f":material/palette: {tr(cur_lang, 'sb_appearance')}")
+        lang = st.segmented_control(
+            tr(cur_lang, "sb_lang"),
+            options=list(SUPPORTED_LANGUAGES),
+            format_func=lambda c: LANGUAGE_LABELS.get(c, c.upper()),
+            key="ui_lang",
+        ) or "az"
+
+        theme_mode = st.segmented_control(
+            tr(lang, "sb_theme"),
+            options=["dark", "light"],
+            format_func=lambda m: f":material/dark_mode: {tr(lang, 'theme_dark')}" if m == "dark" else f":material/light_mode: {tr(lang, 'theme_light')}",
+            key="ui_theme",
+        ) or "dark"
 
         st.space("small")
-        st.header(":material/database: Məlumat mənbəyi")
+        with st.container(border=True, gap="small"):
+            st.caption(tr(lang, "sb_well_meta_1"))
+            st.caption(tr(lang, "sb_well_meta_2"))
+
+        st.space("small")
+        st.header(f":material/database: {tr(lang, 'sb_data_hdr')}")
         uploaded_file = st.file_uploader(
-            "Pason CSV faylı yüklə (istəyə bağlı)",
+            tr(lang, "sb_upload"),
             type=["csv"],
-            help="Boş saxlasanız, hazır Utah FORGE Well 16B(78)-32 dataseti istifadə olunacaq.",
+            help=tr(lang, "sb_upload_help"),
         )
         uploaded_bytes = uploaded_file.getvalue() if uploaded_file is not None else None
 
         scope_choice = st.segmented_control(
-            "Dataset həcmi",
-            options=["Son 150 min sətir", "Tam jurnal"],
-            default="Son 150 min sətir",
+            tr(lang, "sb_scope"),
+            options=["150k", "full"],
+            format_func=lambda s: tr(lang, "scope_150k") if s == "150k" else tr(lang, "scope_full"),
+            default="150k",
             key="dataset_scope",
         )
-        max_rows = 150_000 if scope_choice == "Son 150 min sətir" else None
+        max_rows = 150_000 if (scope_choice or "150k") == "150k" else None
 
         bit_diam_in = st.number_input(
-            "Ehtiyat balta diametri (düym)",
+            tr(lang, "sb_bit_diam"),
             min_value=3.0,
             max_value=36.0,
             value=8.75,
             step=0.25,
-            help="Yalnız yüklənmiş CSV-də quyu/balta diametri sütunu olmadıqda istifadə olunur.",
+            help=tr(lang, "sb_bit_help"),
         )
 
         st.space("medium")
-        st.header(":material/tune: Model və kalibrasiya")
+        st.header(f":material/tune: {tr(lang, 'sb_model_hdr')}")
+        model_labels = MODEL_LABELS_BY_LANG.get(lang, MODEL_LABELS_BY_LANG["en"])
         model_key = st.selectbox(
-            "Anomaliya aşkarlama modeli",
-            options=list(MODEL_LABELS_AZ.keys()),
-            format_func=lambda k: MODEL_LABELS_AZ[k],
+            tr(lang, "sb_model_lbl"),
+            options=list(model_labels.keys()),
+            format_func=lambda k: model_labels[k],
             index=0,
         )
         eval_partition = st.segmented_control(
-            "Qiymətləndirmə pəncərəsi",
+            tr(lang, "sb_eval_win"),
             options=["val_and_test", "test_only"],
-            format_func=lambda x: "Val + Test (30%)" if x == "val_and_test" else "Yalnız Test (15%)",
+            format_func=lambda x: tr(lang, "eval_vt") if x == "val_and_test" else tr(lang, "eval_t"),
             default="val_and_test",
         )
         val_alert_rate = st.slider(
-            "Validasiya kalibrasiya həddi",
+            tr(lang, "sb_val_rate"),
             min_value=0.01,
             max_value=0.10,
             value=0.05,
             step=0.01,
-            help="Xəbərdarlıq həddi yalnız xronoloji validasiya hissəsində kalibrlənir.",
+            help=tr(lang, "sb_val_help"),
         )
         min_consecutive = st.slider(
-            "Davamlılıq filtri (min. nümunə)",
+            tr(lang, "sb_persist"),
             min_value=1,
             max_value=10,
             value=3,
             step=1,
-            help="1–2 nümunəlik ani sıçrayışları süzür; 3 nümunə = 10-saniyəlik addımda 30 s.",
+            help=tr(lang, "sb_persist_help"),
         )
 
         st.space("small")
-        st.caption("8 GB RAM və Render bulud mühiti üçün Parquet axını ilə optimizasiya edilib.")
+        st.caption(tr(lang, "sb_footer"))
 
     return {
+        "lang": lang,
+        "theme_mode": theme_mode,
         "uploaded_bytes": uploaded_bytes,
         "uploaded_name": uploaded_file.name if uploaded_file is not None else "default_utah_forge",
         "max_rows": max_rows,
@@ -510,7 +646,7 @@ def _render_sidebar() -> dict:
     }
 
 
-def _render_overview_view(bundle: PipelineBundle) -> None:
+def _render_overview_view(bundle: PipelineBundle, lang: str, font_color: str, grid_color: str) -> None:
     m = bundle.metrics
     scored = bundle.scored_df
     score_spark = _downsample_sparkline(scored["anomaly_score"])
@@ -518,10 +654,10 @@ def _render_overview_view(bundle: PipelineBundle) -> None:
     rop_spark = _downsample_sparkline(scored["rop_m_s"] * 3600.0)
 
     kpi_items = [
-        ("Qiymətləndirilən nümunə", f"{m['n_rows']:,}", f"{bundle.model_key.upper()} rejimi", rop_spark),
-        ("Davamlı xəbərdarlıqlar", f"{m['n_alerts']:,}", f"Nümunələrin {m['alert_rate_pct']:.2f}%-i", score_spark),
-        ("Aktiv qazma siqnalları", f"{m['drilling_alerts']:,}", f"Qazmanın {m['drilling_alert_rate_pct']:.2f}%-i", mse_spark),
-        ("Qruplaşdırılmış hadisə", f"{m['n_events']:,}", f"Median {m['median_event_dur_sec']:.0f} s", score_spark),
+        (tr(lang, "kpi_samples"), f"{m['n_rows']:,}", tr(lang, "kpi_mode_sub", mode=bundle.model_key.upper()), rop_spark),
+        (tr(lang, "kpi_alerts"), f"{m['n_alerts']:,}", tr(lang, "kpi_rate_sub", pct=m["alert_rate_pct"]), score_spark),
+        (tr(lang, "kpi_drill_alerts"), f"{m['drilling_alerts']:,}", tr(lang, "kpi_drill_sub", pct=m["drilling_alert_rate_pct"]), mse_spark),
+        (tr(lang, "kpi_events"), f"{m['n_events']:,}", tr(lang, "kpi_dur_sub", dur=m["median_event_dur_sec"]), score_spark),
     ]
     with st.grid(4, gap="medium"):
         for label, value, sub, spark in kpi_items:
@@ -538,33 +674,40 @@ def _render_overview_view(bundle: PipelineBundle) -> None:
 
     st.space("medium")
     chart_mode = st.segmented_control(
-        "Qrafik görünüşü",
-        options=["Zaman xətti (3 kart)", "Quyu dərinlik loqu (Depth Log)"],
-        default="Zaman xətti (3 kart)",
+        tr(lang, "chart_mode_lbl"),
+        options=["time", "depth"],
+        format_func=lambda x: tr(lang, "chart_mode_time") if x == "time" else tr(lang, "chart_mode_depth"),
+        default="time",
     )
     st.space("small")
 
-    if chart_mode == "Quyu dərinlik loqu (Depth Log)":
-        _render_depth_log_cards(scored, max_points=2000)
+    if chart_mode == "depth":
+        _render_depth_log_cards(scored, lang, font_color, grid_color, max_points=2000)
     else:
-        _render_telemetry_cards(scored, max_points=2500)
+        _render_telemetry_cards(scored, lang, font_color, grid_color, max_points=2500)
 
     st.space("medium")
 
+    state_map = STATE_LABELS_BY_LANG.get(lang, {})
     with st.container(border=True, gap="medium"):
-        st.subheader("Əməliyyat vəziyyətlərinin paylanması", icon=":material/donut_large:")
+        st.subheader(tr(lang, "states_hdr"), icon=":material/donut_large:")
         left_col, right_col = st.columns([1.2, 1.0], gap="large")
         display_states = bundle.state_summary.copy()
         display_states["operational_state"] = display_states["operational_state"].map(
-            lambda s: f"{STATE_LABELS_AZ.get(str(s), s)} ({s})"
+            lambda s: f"{state_map.get(str(s), s)} ({s})"
         )
+        col_state = tr(lang, "col_state")
+        col_count = tr(lang, "col_count")
+        col_dur_s = tr(lang, "col_dur_s")
+        col_share = tr(lang, "col_share")
+        col_dur_h = tr(lang, "col_dur_h")
         display_states = display_states.rename(
             columns={
-                "operational_state": "Əməliyyat vəziyyəti",
-                "sample_count": "Nümunə sayı",
-                "duration_sec": "Müddət (s)",
-                "share_pct": "Pay (%)",
-                "duration_hours": "Müddət (saat)",
+                "operational_state": col_state,
+                "sample_count": col_count,
+                "duration_sec": col_dur_s,
+                "share_pct": col_share,
+                "duration_hours": col_dur_h,
             }
         )
         with left_col:
@@ -573,39 +716,39 @@ def _render_overview_view(bundle: PipelineBundle) -> None:
                 width="stretch",
                 hide_index=True,
                 column_config={
-                    "Nümunə sayı": st.column_config.NumberColumn(format="%d"),
-                    "Müddət (s)": st.column_config.NumberColumn(format="%.0f"),
-                    "Pay (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%"),
-                    "Müddət (saat)": st.column_config.NumberColumn(format="%.2f"),
+                    col_count: st.column_config.NumberColumn(format="%d"),
+                    col_dur_s: st.column_config.NumberColumn(format="%.0f"),
+                    col_share: st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f%%"),
+                    col_dur_h: st.column_config.NumberColumn(format="%.2f"),
                 },
-                alt="Əməliyyat vəziyyətlərinin nümunə sayı, faiz payı və saat üzrə cədvəli.",
+                alt=tr(lang, "states_hdr"),
             )
         with right_col:
             st.plotly_chart(
-                _build_state_bar_figure(bundle.state_summary),
+                _build_state_bar_figure(bundle.state_summary, lang, font_color, grid_color),
                 width="stretch",
-                alt="Əməliyyat vəziyyətlərinin kumulyativ saat paylanmasını göstərən üfüqi sütun diaqramı.",
+                alt=tr(lang, "states_hdr"),
             )
 
 
-def _render_replay_view(bundle: PipelineBundle) -> None:
+def _render_replay_view(bundle: PipelineBundle, lang: str, font_color: str, grid_color: str) -> None:
     scored = bundle.scored_df
     n_total = len(scored)
     if n_total < 10:
-        st.warning("Təkrar oynatma üçün kifayət qədər sətir yoxdur.", title="Məlumat azdır")
+        st.warning(tr(lang, "replay_few"), title=tr(lang, "replay_few_title"))
         return
 
     with st.container(border=True, gap="small"):
         c1, c2, c3, c4 = st.columns([1.2, 1.5, 1.5, 1.0], gap="medium", vertical_alignment="bottom")
         with c1:
             playing = st.toggle(
-                "Avtomatik oynat (Replay)",
+                tr(lang, "replay_play"),
                 key="replay_playing",
-                help="Səhifəni bloklamadan hər 1.5 saniyədə tarixi kursoru irəli aparır.",
+                help=tr(lang, "replay_play_help"),
             )
         with c2:
             window_len = st.slider(
-                "Görünüş pəncərəsi (nümunə)",
+                tr(lang, "replay_win"),
                 min_value=60,
                 max_value=min(1200, n_total),
                 value=min(300, n_total),
@@ -613,19 +756,20 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
             )
         with c3:
             step_size = st.slider(
-                "Addım ölçüsü (nümunə)",
+                tr(lang, "replay_step"),
                 min_value=5,
                 max_value=100,
                 value=20,
                 step=5,
             )
         with c4:
-            if st.button("Sıfırla", icon=":material/replay:", width="stretch"):
+            if st.button(tr(lang, "replay_reset"), icon=":material/replay:", width="stretch"):
                 st.session_state["replay_cursor"] = window_len
                 st.session_state["replay_playing"] = False
 
     st.space("small")
     run_every = 1.5 if playing else None
+    state_map = STATE_LABELS_BY_LANG.get(lang, {})
 
     @st.fragment(run_every=run_every)
     def _replay_fragment() -> None:
@@ -638,7 +782,7 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
                 st.session_state["replay_cursor"] = next_pos
 
         cursor = st.slider(
-            "Oynatma mövqeyi (nümunə indeksi)",
+            tr(lang, "replay_pos"),
             min_value=min(window_len, n_total),
             max_value=n_total,
             value=min(max(st.session_state["replay_cursor"], min(window_len, n_total)), n_total),
@@ -652,9 +796,9 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
 
         is_anom = bool(latest["anomaly_kept"])
         st_raw = str(latest.get("operational_state", "unknown"))
-        st_name = STATE_LABELS_AZ.get(st_raw, st_raw)
+        st_name = state_map.get(st_raw, st_raw)
         mse_val = latest.get("mse_surface_proxy_mpa", np.nan)
-        mse_str = f"{mse_val:.1f} MPa" if pd.notna(mse_val) else "Yoxdur"
+        mse_str = f"{mse_val:.1f} MPa" if pd.notna(mse_val) else tr(lang, "none_val")
         depth_val = latest.get("bit_depth_m", np.nan)
         depth_str = f"{depth_val:.1f} m" if pd.notna(depth_val) else "—"
         rop_hr = latest.get("rop_m_s", 0.0) * 3600.0
@@ -664,10 +808,10 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
 
         st.space("small")
         live_kpis = [
-            ("Balta dərinliyi", depth_str, st_name),
-            ("Faktiki ROP", f"{rop_hr:.1f} m/saat", "Cari sürət"),
-            ("Səth MSE proksisi", mse_str, "Aktiv qazmada"),
-            ("Anomaliya balı", f"{latest['anomaly_score']:.3f}", "Anomal" if is_anom else "Normal"),
+            (tr(lang, "replay_depth"), depth_str, st_name),
+            (tr(lang, "replay_rop"), f"{rop_hr:.1f}", tr(lang, "replay_rop_sub")),
+            (tr(lang, "replay_mse"), mse_str, tr(lang, "replay_mse_sub")),
+            (tr(lang, "replay_score"), f"{latest['anomaly_score']:.3f}", tr(lang, "replay_anom") if is_anom else tr(lang, "replay_norm")),
         ]
         with st.grid(4, gap="medium"):
             for lbl, val, delta in live_kpis:
@@ -678,57 +822,51 @@ def _render_replay_view(bundle: PipelineBundle) -> None:
             g1, g2, g3 = st.columns(3, gap="medium")
             with g1:
                 st.plotly_chart(
-                    _build_scada_gauge("WOB (Oxboyu yük)", wob_kn, max_val=400.0, warn_start=220.0, crit_start=320.0, unit="kN"),
+                    _build_scada_gauge(tr(lang, "gauge_wob"), wob_kn, 400.0, 220.0, 320.0, "kN", font_color),
                     width="stretch",
-                    alt="Cari balta yükünü (WOB) göstərən SCADA sayğacı.",
+                    alt=tr(lang, "gauge_wob"),
                 )
             with g2:
                 st.plotly_chart(
-                    _build_scada_gauge("RPM (Fırlanma)", rpm_val, max_val=200.0, warn_start=140.0, crit_start=175.0, unit="d/d"),
+                    _build_scada_gauge(tr(lang, "gauge_rpm"), rpm_val, 200.0, 140.0, 175.0, "rpm", font_color),
                     width="stretch",
-                    alt="Cari fırlanma sürətini (RPM) göstərən SCADA sayğacı.",
+                    alt=tr(lang, "gauge_rpm"),
                 )
             with g3:
                 st.plotly_chart(
-                    _build_scada_gauge("Səth MSE proksisi", min(mse_num, 5000.0), max_val=5000.0, warn_start=1200.0, crit_start=3000.0, unit="MPa"),
+                    _build_scada_gauge(tr(lang, "gauge_mse"), min(mse_num, 5000.0), 5000.0, 1200.0, 3000.0, "MPa", font_color),
                     width="stretch",
-                    alt="Cari səth MSE proksisini göstərən SCADA sayğacı.",
+                    alt=tr(lang, "gauge_mse"),
                 )
 
         st.space("small")
+        body_msg = tr(lang, "banner_body", ts=latest.get("timestamp", cursor), state=st_name, mse=mse_str, score=latest["anomaly_score"])
         if is_anom:
-            st.error(
-                f"Zaman: {latest.get('timestamp', cursor)}  |  Vəziyyət: {st_name}  |  Səth MSE: {mse_str}  |  Bal: {latest['anomaly_score']:.3f}",
-                title="Qeyri-adi nümunə — mühəndis yoxlaması tövsiyə olunur",
-                icon=":material/warning:",
-            )
+            st.error(body_msg, title=tr(lang, "banner_anom_title"), icon=":material/warning:")
         else:
-            st.success(
-                f"Zaman: {latest.get('timestamp', cursor)}  |  Vəziyyət: {st_name}  |  Səth MSE: {mse_str}  |  Bal: {latest['anomaly_score']:.3f}",
-                title="Normal əməliyyat diapazonu (baza rejiminə uyğun)",
-                icon=":material/check_circle:",
-            )
+            st.success(body_msg, title=tr(lang, "banner_norm_title"), icon=":material/check_circle:")
 
         st.space("small")
-        st.caption(f"Təkrar oynatma pəncərəsi: indeks `{start_idx:,}` → `{cursor:,}`")
-        _render_telemetry_cards(win_df, max_points=1200)
+        st.caption(tr(lang, "replay_win_cap", s=start_idx, e=cursor))
+        _render_telemetry_cards(win_df, lang, font_color, grid_color, max_points=1200)
 
     _replay_fragment()
 
 
-def _render_explain_and_export_view(bundle: PipelineBundle) -> None:
-    st.subheader("İzahlı anomaliya xəbərdarlıqları və CSV ixracı", icon=":material/fact_check:")
+def _render_explain_and_export_view(bundle: PipelineBundle, lang: str) -> None:
+    st.subheader(tr(lang, "alerts_hdr"), icon=":material/fact_check:")
     st.space("small")
     explained = bundle.explained_events_df
+    state_map = STATE_LABELS_BY_LANG.get(lang, {})
 
     c1, c2 = st.columns(2, gap="medium")
     with c1:
         flagged_only = bundle.scored_df[bundle.scored_df["anomaly_kept"]].copy()
         flagged_csv = flagged_only.to_csv(index=False).encode("utf-8")
         st.download_button(
-            f"İşarələnmiş sətirləri yüklə — CSV ({len(flagged_only):,} sətir)",
+            tr(lang, "dl_rows", n=len(flagged_only)),
             data=flagged_csv,
-            file_name=f"drillsense_{bundle.model_key}_isarelenmis_setirler.csv",
+            file_name=f"drillsense_{bundle.model_key}_{lang}_flagged_rows.csv",
             mime="text/csv",
             icon=":material/download:",
             width="stretch",
@@ -736,9 +874,9 @@ def _render_explain_and_export_view(bundle: PipelineBundle) -> None:
     with c2:
         events_csv = explained.to_csv(index=False).encode("utf-8")
         st.download_button(
-            f"İzahlı hadisələri yüklə — CSV ({len(explained):,} hadisə)",
+            tr(lang, "dl_events", n=len(explained)),
             data=events_csv,
-            file_name=f"drillsense_{bundle.model_key}_izahli_hadiseler.csv",
+            file_name=f"drillsense_{bundle.model_key}_{lang}_explained_events.csv",
             mime="text/csv",
             icon=":material/download:",
             width="stretch",
@@ -746,44 +884,41 @@ def _render_explain_and_export_view(bundle: PipelineBundle) -> None:
 
     st.space("medium")
     if len(explained) == 0:
-        st.info(
-            "Seçilmiş pəncərədə davamlılıq həddini aşan anomaliya hadisəsi aşkarlanmadı.",
-            title="Davamlı hadisə yoxdur",
-        )
+        st.info(tr(lang, "no_events"), title=tr(lang, "no_events_title"))
         return
 
     avail_states = sorted(explained["operational_state"].astype(str).unique().tolist())
     selected_states = st.pills(
-        "Əməliyyat vəziyyətinə görə süzgəc",
+        tr(lang, "filter_states"),
         options=avail_states,
         default=avail_states,
         selection_mode="multi",
-        format_func=lambda s: STATE_LABELS_AZ.get(s, s),
+        format_func=lambda s: state_map.get(s, s),
     )
     filtered = explained[explained["operational_state"].astype(str).isin(selected_states or avail_states)].copy()
 
     st.space("small")
+    col_evt = tr(lang, "col_evt_id")
+    col_st = tr(lang, "col_state")
+    col_cnt = tr(lang, "col_count")
+    col_dur = tr(lang, "col_dur_s")
+    col_pk = tr(lang, "col_peak")
+    col_evid = tr(lang, "col_evid")
+    col_int = tr(lang, "col_interp")
+
     table_df = filtered[
-        [
-            "event_id",
-            "operational_state",
-            "n_samples",
-            "duration_sec",
-            "peak_score",
-            "evidence",
-            "interpretation",
-        ]
+        ["event_id", "operational_state", "n_samples", "duration_sec", "peak_score", "evidence", "interpretation"]
     ].copy()
-    table_df["operational_state"] = table_df["operational_state"].map(lambda s: STATE_LABELS_AZ.get(str(s), s))
+    table_df["operational_state"] = table_df["operational_state"].map(lambda s: state_map.get(str(s), s))
     table_df = table_df.rename(
         columns={
-            "event_id": "Hadisə ID",
-            "operational_state": "Əməliyyat vəziyyəti",
-            "n_samples": "Nümunə sayı",
-            "duration_sec": "Müddət (s)",
-            "peak_score": "Maks. bal",
-            "evidence": "Sübut",
-            "interpretation": "Şərh",
+            "event_id": col_evt,
+            "operational_state": col_st,
+            "n_samples": col_cnt,
+            "duration_sec": col_dur,
+            "peak_score": col_pk,
+            "evidence": col_evid,
+            "interpretation": col_int,
         }
     )
     st.dataframe(
@@ -791,32 +926,32 @@ def _render_explain_and_export_view(bundle: PipelineBundle) -> None:
         width="stretch",
         hide_index=True,
         column_config={
-            "Nümunə sayı": st.column_config.NumberColumn(format="%d"),
-            "Müddət (s)": st.column_config.NumberColumn(format="%.0f s"),
-            "Maks. bal": st.column_config.NumberColumn(format="%.4f"),
+            col_cnt: st.column_config.NumberColumn(format="%d"),
+            col_dur: st.column_config.NumberColumn(format="%.0f s"),
+            col_pk: st.column_config.NumberColumn(format="%.4f"),
         },
-        alt="Qruplaşdırılmış anomaliya hadisələrinin müddət, bal, sübut və mühəndis şərhi cədvəli.",
+        alt=tr(lang, "alerts_hdr"),
     )
 
     st.space("medium")
-    st.subheader("Ətraflı mühəndislik xəbərdarlıq kartları (ilk 5)", icon=":material/assignment_late:")
+    st.subheader(tr(lang, "cards_hdr"), icon=":material/assignment_late:")
     st.space("small")
     for _, evt in filtered.head(5).iterrows():
-        st_az = STATE_LABELS_AZ.get(str(evt["operational_state"]), str(evt["operational_state"]))
+        st_lbl = state_map.get(str(evt["operational_state"]), str(evt["operational_state"]))
         with st.container(border=True, gap="small"):
             st.markdown(f"#### {evt['event_id']} — {evt['time_window']}")
             with st.container(horizontal=True, gap="small"):
-                st.badge("Yoxlama tövsiyə olunur", icon=":material/warning:", color="red")
-                st.badge(st_az, icon=":material/engineering:", color="blue")
-                st.badge(f"Maks. bal: {evt['peak_score']}", color="orange")
-            st.markdown(f"**Sübut:** {evt['evidence']}")
-            st.markdown(f"**Şərh:** {evt['interpretation']}")
-            st.markdown(f"**Yoxlama konteksti:** {evt['inspection_context']}")
+                st.badge(tr(lang, "badge_review"), icon=":material/warning:", color="red")
+                st.badge(st_lbl, icon=":material/engineering:", color="blue")
+                st.badge(tr(lang, "badge_peak", score=evt["peak_score"]), color="orange")
+            st.markdown(f"**{tr(lang, 'lbl_evidence')}:** {evt['evidence']}")
+            st.markdown(f"**{tr(lang, 'lbl_interp')}:** {evt['interpretation']}")
+            st.markdown(f"**{tr(lang, 'lbl_context')}:** {evt['inspection_context']}")
         st.space("small")
 
 
-def _render_experiments_and_audit_view(bundle: PipelineBundle) -> None:
-    st.subheader("Week 2 eksperiment nəticələri (Eksperiment A–D)", icon=":material/science:")
+def _render_experiments_and_audit_view(bundle: PipelineBundle, lang: str) -> None:
+    st.subheader(tr(lang, "exp_hdr"), icon=":material/science:")
     st.space("small")
     comp_path = WEEK2_TABLES_DIR / "week2_experiment_comparison.csv"
     pre_td_path = WEEK2_TABLES_DIR / "week2_pre_td_active_drilling_comparison.csv"
@@ -824,66 +959,49 @@ def _render_experiments_and_audit_view(bundle: PipelineBundle) -> None:
 
     if comp_path.exists():
         with st.container(border=True, gap="small"):
-            st.markdown("#### Tam kampaniya Test hissəsi")
-            st.caption("112,036 sətir — TD sonrası qeyri-qazma dövrü üzrə yanlış xəbərdarlıq davamlılığı")
-            st.dataframe(
-                pd.read_csv(comp_path),
-                width="stretch",
-                hide_index=True,
-                alt="Tam kampaniya üzrə Eksperiment A–D müqayisə cədvəli.",
-            )
+            st.markdown(f"#### {tr(lang, 'exp_full_hdr')}")
+            st.caption(tr(lang, "exp_full_cap"))
+            st.dataframe(pd.read_csv(comp_path), width="stretch", hide_index=True, alt=tr(lang, "exp_full_hdr"))
         st.space("small")
 
     if pre_td_path.exists():
         with st.container(border=True, gap="small"):
-            st.markdown("#### Pre-TD aktiv qazma kampaniyası Test hissəsi")
-            st.caption("95,194 sətir (3,075 görünməmiş aktiv qazma nümunəsi)")
-            st.dataframe(
-                pd.read_csv(pre_td_path),
-                width="stretch",
-                hide_index=True,
-                alt="Pre-TD aktiv qazma üzrə Eksperiment A–D müqayisə cədvəli.",
-            )
+            st.markdown(f"#### {tr(lang, 'exp_pre_hdr')}")
+            st.caption(tr(lang, "exp_pre_cap"))
+            st.dataframe(pd.read_csv(pre_td_path), width="stretch", hide_index=True, alt=tr(lang, "exp_pre_hdr"))
         st.space("small")
 
     if rob_path.exists():
         with st.container(border=True, gap="small"):
-            st.markdown("#### :material/biotech: Nəzarətli sintetik nasazlıq dayanıqlığı (açıq şəkildə sintetikdir)")
-            st.dataframe(
-                pd.read_csv(rob_path),
-                width="stretch",
-                hide_index=True,
-                alt="Dörd sintetik nasazlıq ssenarisi üzrə aşkarlama faizi və gecikmə cədvəli.",
-            )
+            st.markdown(f"#### :material/biotech: {tr(lang, 'exp_rob_hdr')}")
+            st.dataframe(pd.read_csv(rob_path), width="stretch", hide_index=True, alt=tr(lang, "exp_rob_hdr"))
         st.space("small")
 
     with st.container(border=True, gap="small"):
-        st.markdown("#### :material/verified: Canlı dataset keyfiyyət auditi")
+        st.markdown(f"#### :material/verified: {tr(lang, 'audit_hdr')}")
         a = bundle.audit
         st.caption(
-            f"Sətir × Sütun: {a.n_rows:,} × {a.n_cols}  |  RAM: {a.memory_mb:.2f} MB  |  "
-            f"Monoton UTC: {a.is_monotonic_time}  |  Dublikat: {a.duplicate_timestamps}  |  "
-            f"Median dt: {a.median_dt_sec} s  |  Boşluqlar (> 60 s): {a.gaps_over_60s}"
+            f"{a.n_rows:,} × {a.n_cols}  |  RAM: {a.memory_mb:.2f} MB  |  "
+            f"UTC: {a.is_monotonic_time}  |  Dup: {a.duplicate_timestamps}  |  "
+            f"dt: {a.median_dt_sec} s  |  Gaps (> 60 s): {a.gaps_over_60s}"
         )
-        st.dataframe(
-            a.column_summary,
-            width="stretch",
-            hide_index=True,
-            alt="Yüklənmiş qazma datasetinin sütunlar üzrə tamlıq və fiziki diapazon cədvəli.",
-        )
+        st.dataframe(a.column_summary, width="stretch", hide_index=True, alt=tr(lang, "audit_hdr"))
 
 
 def main() -> None:
     _init_session_state()
     cfg = _render_sidebar()
+    lang = cfg["lang"]
+    font_color, grid_color = _apply_theme_override(cfg["theme_mode"])
 
-    df_si, source_label = cached_load_data(
+    df_si, source_key = cached_load_data(
         uploaded_bytes=cfg["uploaded_bytes"],
         bit_diameter_in=cfg["bit_diam_in"],
         max_rows=cfg["max_rows"],
     )
+    source_label = tr(lang, source_key)
 
-    sig_raw = f"{cfg['uploaded_name']}:{source_label}:{len(df_si)}:{cfg['max_rows']}:{cfg['bit_diam_in']}"
+    sig_raw = f"{cfg['uploaded_name']}:{source_key}:{len(df_si)}:{cfg['max_rows']}:{cfg['bit_diam_in']}"
     data_sig = hashlib.sha256(sig_raw.encode("utf-8")).hexdigest()[:12]
 
     if st.session_state["last_data_sig"] != data_sig:
@@ -898,6 +1016,7 @@ def main() -> None:
         val_alert_rate=cfg["val_alert_rate"],
         min_consecutive=cfg["min_consecutive"],
         eval_partition=cfg["eval_partition"],
+        lang=lang,
     )
 
     max_depth = float(df_si["hole_depth_m"].max()) if "hole_depth_m" in df_si.columns else 0.0
@@ -906,49 +1025,43 @@ def main() -> None:
         if "mse_surface_proxy_mpa" in df_si.columns and "operational_state" in df_si.columns
         else np.nan
     )
-    drill_mse_str = f"{drill_mse_med:.1f} MPa" if pd.notna(drill_mse_med) else "Hesablanır"
+    drill_mse_str = f"{drill_mse_med:.1f} MPa" if pd.notna(drill_mse_med) else tr(lang, "calculating")
 
     with st.container(border=True, gap="medium"):
         hero_left, hero_right = st.columns([2.2, 1.0], gap="large", vertical_alignment="center")
         with hero_left:
-            st.title("DrillSense — Qazma anomaliyalarının analitik paneli", icon=":material/precision_manufacturing:")
-            st.caption(
-                "SI normallaşdırılmış səth telemetriyası, əməliyyat vəziyyəti şərtləndirilməsi, Teale (1965) səth MSE proksisi və "
-                "nəzarətsiz maşın öyrənməsini birləşdirən tədqiqat prototipi. Real vaxt qazma idarəetmə sistemi deyil."
-            )
+            st.title(tr(lang, "hero_title"), icon=":material/precision_manufacturing:")
+            st.caption(tr(lang, "hero_caption"))
             with st.container(horizontal=True, gap="small"):
-                st.badge(f"{source_label} ({len(df_si):,} sətir)", icon=":material/database:", color="blue")
+                st.badge(f"{source_label} ({len(df_si):,})", icon=":material/database:", color="blue")
                 st.badge(bundle.model_label, icon=":material/model_training:", color="green")
-                st.badge("SI / UTC", icon=":material/straighten:", color="gray")
-                st.badge("Tədqiqat prototipi", icon=":material/science:", color="orange")
+                st.badge(tr(lang, "badge_si"), icon=":material/straighten:", color="gray")
+                st.badge(tr(lang, "badge_proto"), icon=":material/science:", color="orange")
         with hero_right:
             with st.container(border=True, gap="small"):
-                st.markdown("**Quyu telemetriya xülasəsi**")
-                st.metric("Maks. quyu dərinliyi", f"{max_depth:,.1f} m", "Utah FORGE 16B(78)-32", delta_color="off")
-                st.metric("Aktiv qazma median MSE", drill_mse_str, "Səth proksisi (E_m = 1.0)", delta_color="off")
+                st.markdown(f"**{tr(lang, 'well_summary_title')}**")
+                st.metric(tr(lang, "max_depth_lbl"), f"{max_depth:,.1f} m", "Utah FORGE 16B(78)-32", delta_color="off")
+                st.metric(tr(lang, "med_mse_lbl"), drill_mse_str, tr(lang, "med_mse_sub"), delta_color="off")
 
     st.space("small")
-    view = st.segmented_control(
-        "Panel bölməsi",
-        options=[
-            "Ümumi baxış və zaman xətti",
-            "Təkrar oynatma (Replay)",
-            "İzahlı xəbərdarlıqlar və ixrac",
-            "Eksperimentlər və data auditi",
-        ],
-        default="Ümumi baxış və zaman xətti",
+    view_key = st.segmented_control(
+        "Panel",
+        options=["overview", "replay", "alerts", "experiments"],
+        format_func=lambda k: tr(lang, f"nav_{k}"),
+        default="overview",
         label_visibility="collapsed",
-    )
+        key="main_nav_view",
+    ) or "overview"
     st.space("medium")
 
-    if view == "Ümumi baxış və zaman xətti":
-        _render_overview_view(bundle)
-    elif view == "Təkrar oynatma (Replay)":
-        _render_replay_view(bundle)
-    elif view == "İzahlı xəbərdarlıqlar və ixrac":
-        _render_explain_and_export_view(bundle)
+    if view_key == "overview":
+        _render_overview_view(bundle, lang, font_color, grid_color)
+    elif view_key == "replay":
+        _render_replay_view(bundle, lang, font_color, grid_color)
+    elif view_key == "alerts":
+        _render_explain_and_export_view(bundle, lang)
     else:
-        _render_experiments_and_audit_view(bundle)
+        _render_experiments_and_audit_view(bundle, lang)
 
 
 if __name__ == "__main__":

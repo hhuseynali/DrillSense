@@ -29,6 +29,7 @@ from src.data_processing import (
 )
 from src.evaluation import compute_unsupervised_eval_metrics
 from src.explainability import compute_state_reference_stats, explain_anomaly_events
+from src.i18n import MODEL_LABELS_BY_LANG
 from src.operational_states import classify_operational_states, summarize_operational_states
 from src.physics import PhysicsResidualModel, engineer_physics_features
 
@@ -233,7 +234,7 @@ def run_drillsense_pipeline(
     )
     refs = compute_state_reference_stats(train_df)
     explained_events_df = explain_anomaly_events(scored, events_df, reference_stats=refs, top_k=30, lang=lang)
-    labels_map = MODEL_LABELS_AZ if lang == "az" else MODEL_LABELS
+    labels_map = MODEL_LABELS_BY_LANG.get(lang, MODEL_LABELS)
 
     return PipelineBundle(
         scored_df=scored,

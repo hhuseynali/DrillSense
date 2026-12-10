@@ -59,6 +59,21 @@ def test_end_to_end_pipeline_supports_all_models(model_key: str) -> None:
     assert bundle.audit.n_rows == len(df_si)
 
 
+@pytest.mark.parametrize("lang", ["az", "en", "ru", "tr"])
+def test_pipeline_supports_all_four_languages(lang: str) -> None:
+    df_si = _make_si_sample(n_rows=260)
+    bundle = run_drillsense_pipeline(
+        df_si,
+        model_key="exp_c",
+        target_val_alert_rate=0.05,
+        min_consecutive=3,
+        lang=lang,
+    )
+    assert bundle.model_label
+    if len(bundle.explained_events_df) > 0:
+        assert bundle.explained_events_df.iloc[0]["status"]
+
+
 def test_streamlit_dashboard_renders_without_exception(monkeypatch: pytest.MonkeyPatch) -> None:
     app_path = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
     # Keep AppTest fast by pointing both local & cloud Parquet paths to nonexistent paths
