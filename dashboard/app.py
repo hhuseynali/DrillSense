@@ -96,8 +96,8 @@ def _shared_motion_and_flag_css(lang: str) -> str:
     active_flag = _FLAG_DATA_URIS.get(lang, _FLAG_DATA_URIS["az"])
     return f"""
         @keyframes dsPopIn {{
-            from {{ opacity: 0; transform: translateY(-6px) scale(0.97); }}
-            to {{ opacity: 1; transform: translateY(0) scale(1); }}
+            from {{ opacity: 0; }}
+            to {{ opacity: 1; }}
         }}
         @keyframes dsSoftSwap {{
             from {{ opacity: 0.78; transform: translateY(3px); }}
@@ -127,7 +127,7 @@ def _shared_motion_and_flag_css(lang: str) -> str:
             padding: 0.5rem !important;
             border-radius: 12px !important;
             box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.24) !important;
-            animation: dsPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: dsPopIn 0.18s ease-out;
         }}
         [data-testid="stPopoverBody"] button {{
             justify-content: flex-start !important;
