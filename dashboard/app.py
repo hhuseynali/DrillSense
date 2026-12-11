@@ -216,13 +216,34 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
             }}
             /* Buttons & download buttons */
             [data-testid="stBaseButton-secondary"],
-            [data-testid="stDownloadButton"] button {{
+            [data-testid="stDownloadButton"] button,
+            [data-testid="stPopoverButton"] {{
                 background-color: #E2E8F0 !important;
                 color: #0F172A !important;
                 border-color: #CBD5E1 !important;
             }}
             [data-testid="stBaseButton-secondary"] *,
-            [data-testid="stDownloadButton"] button * {{
+            [data-testid="stDownloadButton"] button *,
+            [data-testid="stPopoverButton"] * {{
+                color: #0F172A !important;
+            }}
+            [data-testid="stPopoverBody"] {{
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                border: 1px solid #CBD5E1 !important;
+            }}
+            .st-key-ds_top_controls button {{
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                border: 1px solid #CBD5E1 !important;
+                border-radius: 999px !important;
+                padding: 0.25rem 0.85rem !important;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+            }}
+            .st-key-ds_top_controls button:hover {{
+                background-color: #E2E8F0 !important;
+            }}
+            .st-key-ds_top_controls button * {{
                 color: #0F172A !important;
             }}
             /* Metric delta pills & canvas charts/tables */
@@ -542,6 +563,32 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         [data-testid="stSidebarCollapseButton"]:hover,
         [data-testid="stSidebarHeader"] button:hover {{
             background-color: #1E293B !important;
+        }}
+        [data-testid="stPopoverButton"] {{
+            background-color: #131C31 !important;
+            color: #F1F5F9 !important;
+            border-color: #26334D !important;
+        }}
+        [data-testid="stPopoverButton"] * {{
+            color: #F1F5F9 !important;
+        }}
+        [data-testid="stPopoverBody"] {{
+            background-color: #131C31 !important;
+            color: #F1F5F9 !important;
+            border: 1px solid #26334D !important;
+        }}
+        .st-key-ds_top_controls button {{
+            background-color: #131C31 !important;
+            color: #F1F5F9 !important;
+            border: 1px solid #26334D !important;
+            border-radius: 999px !important;
+            padding: 0.25rem 0.85rem !important;
+        }}
+        .st-key-ds_top_controls button:hover {{
+            background-color: #1E293B !important;
+        }}
+        .st-key-ds_top_controls button * {{
+            color: #F1F5F9 !important;
         }}
         [data-testid="stMain"] h1,
         [data-testid="stMain"] h2,
@@ -1188,45 +1235,59 @@ def _build_state_bar_figure(
     return fig
 
 
-def _render_sidebar() -> dict:
+def _render_top_right_controls() -> tuple[str, str]:
+    """Render compact Language popover and 1-click Theme toggle on the top-right."""
+    cur_lang = st.session_state.get("ui_lang") or st.session_state.get("last_valid_lang", "az")
+    cur_theme = st.session_state.get("ui_theme") or st.session_state.get("last_valid_theme", "dark")
+
+    with st.container(
+        horizontal=True,
+        horizontal_alignment="right",
+        vertical_alignment="center",
+        gap="small",
+        key="ds_top_controls",
+    ):
+        with st.popover(
+            f":material/translate: {LANGUAGE_LABELS.get(cur_lang, cur_lang.upper())}",
+            help=tr(cur_lang, "sb_lang"),
+        ):
+            st.caption(tr(cur_lang, "sb_lang"))
+            lang_choice = st.segmented_control(
+                "Language",
+                options=list(SUPPORTED_LANGUAGES),
+                format_func=lambda c: LANGUAGE_LABELS.get(c, c.upper()),
+                label_visibility="collapsed",
+                key="ui_lang",
+            )
+            if lang_choice is None:
+                cur_lang = st.session_state.get("last_valid_lang", "az")
+                st.session_state["ui_lang"] = cur_lang
+            else:
+                cur_lang = lang_choice
+                st.session_state["last_valid_lang"] = cur_lang
+
+        next_theme = "light" if cur_theme == "dark" else "dark"
+        btn_lbl = tr(cur_lang, "theme_light") if cur_theme == "dark" else tr(cur_lang, "theme_dark")
+        btn_icon = ":material/light_mode:" if cur_theme == "dark" else ":material/dark_mode:"
+        if st.button(
+            btn_lbl,
+            icon=btn_icon,
+            help=tr(cur_lang, "sb_theme"),
+            key="ds_theme_toggle_btn",
+        ):
+            st.session_state["ui_theme"] = next_theme
+            st.session_state["last_valid_theme"] = next_theme
+            st.rerun()
+
+    return cur_lang, cur_theme
+
+
+def _render_sidebar(lang: str, theme_mode: str) -> dict:
+    active_logo = LOGO_LIGHT_PATH if theme_mode == "light" and LOGO_LIGHT_PATH.exists() else LOGO_PATH
+    if active_logo.exists() and ICON_PATH.exists():
+        st.logo(str(active_logo), icon_image=str(ICON_PATH), size="large")
+
     with st.sidebar:
-        cur_lang = st.session_state.get("ui_lang") or st.session_state.get("last_valid_lang", "az")
-        st.header(f":material/palette: {tr(cur_lang, 'sb_appearance')}")
-        st.caption(tr(cur_lang, "sb_lang"))
-        lang_choice = st.segmented_control(
-            "Language",
-            options=list(SUPPORTED_LANGUAGES),
-            format_func=lambda c: LANGUAGE_LABELS.get(c, c.upper()),
-            label_visibility="collapsed",
-            key="ui_lang",
-        )
-        if lang_choice is None:
-            lang = st.session_state.get("last_valid_lang", "az")
-            st.session_state["ui_lang"] = lang
-        else:
-            lang = lang_choice
-            st.session_state["last_valid_lang"] = lang
-
-        st.caption(tr(lang, "sb_theme"))
-        theme_choice = st.segmented_control(
-            "Theme",
-            options=["dark", "light"],
-            format_func=lambda m: f":material/dark_mode: {tr(lang, 'theme_dark')}" if m == "dark" else f":material/light_mode: {tr(lang, 'theme_light')}",
-            label_visibility="collapsed",
-            key="ui_theme",
-        )
-        if theme_choice is None:
-            theme_mode = st.session_state.get("last_valid_theme", "dark")
-            st.session_state["ui_theme"] = theme_mode
-        else:
-            theme_mode = theme_choice
-            st.session_state["last_valid_theme"] = theme_mode
-
-        active_logo = LOGO_LIGHT_PATH if theme_mode == "light" and LOGO_LIGHT_PATH.exists() else LOGO_PATH
-        if active_logo.exists() and ICON_PATH.exists():
-            st.logo(str(active_logo), icon_image=str(ICON_PATH), size="large")
-
-        st.space("small")
         meta_slot = st.empty()
 
         st.space("small")
@@ -1667,9 +1728,9 @@ def _render_experiments_and_audit_view(bundle: PipelineBundle, lang: str) -> Non
 
 def main() -> None:
     _init_session_state()
-    cfg = _render_sidebar()
-    lang = cfg["lang"]
-    font_color, grid_color = _apply_theme_override(cfg["theme_mode"])
+    lang, theme_mode = _render_top_right_controls()
+    font_color, grid_color = _apply_theme_override(theme_mode)
+    cfg = _render_sidebar(lang, theme_mode)
 
     df_si, source_key = cached_load_data(
         uploaded_bytes=cfg["uploaded_bytes"],
