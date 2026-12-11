@@ -77,8 +77,95 @@ def _init_session_state() -> None:
             st.session_state[key] = val
 
 
-def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
+_LANGUAGE_NAMES: dict[str, str] = {
+    "az": "Azərbaycan",
+    "en": "English",
+    "ru": "Русский",
+    "tr": "Türkçe",
+}
+
+_FLAG_DATA_URIS: dict[str, str] = {
+    "az": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3CclipPath id='c'%3E%3Crect width='18' height='12' rx='2'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='18' height='4' fill='%2300B5E2'/%3E%3Crect y='4' width='18' height='4' fill='%23EF3340'/%3E%3Crect y='8' width='18' height='4' fill='%23509E2F'/%3E%3Ccircle cx='8.4' cy='6' r='2.1' fill='%23FFF'/%3E%3Ccircle cx='9.0' cy='6' r='1.7' fill='%23EF3340'/%3E%3Cpolygon points='10.8,5.1 11.1,5.8 11.8,5.8 11.2,6.2 11.5,6.9 10.8,6.5 10.1,6.9 10.4,6.2 9.8,5.8 10.5,5.8' fill='%23FFF'/%3E%3C/g%3E%3C/svg%3E",
+    "en": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3CclipPath id='c'%3E%3Crect width='18' height='12' rx='2'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='18' height='12' fill='%23012169'/%3E%3Cpath d='M0,0 L18,12 M18,0 L0,12' stroke='%23FFF' stroke-width='2.4'/%3E%3Cpath d='M0,0 L18,12 M18,0 L0,12' stroke='%23C8102E' stroke-width='1.2'/%3E%3Cpath d='M9,0 V12 M0,6 H18' stroke='%23FFF' stroke-width='4'/%3E%3Cpath d='M9,0 V12 M0,6 H18' stroke='%23C8102E' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E",
+    "ru": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3CclipPath id='c'%3E%3Crect width='18' height='12' rx='2'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='18' height='4' fill='%23FFFFFF'/%3E%3Crect y='4' width='18' height='4' fill='%230039A6'/%3E%3Crect y='8' width='18' height='4' fill='%23D52B1E'/%3E%3Crect width='18' height='12' rx='2' fill='none' stroke='%23CBD5E1' stroke-width='0.8'/%3E%3C/g%3E%3C/svg%3E",
+    "tr": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3CclipPath id='c'%3E%3Crect width='18' height='12' rx='2'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='18' height='12' fill='%23E30A17'/%3E%3Ccircle cx='7.2' cy='6' r='3' fill='%23FFF'/%3E%3Ccircle cx='8.0' cy='6' r='2.4' fill='%23E30A17'/%3E%3Cpolygon points='11.2,4.7 11.6,5.6 12.5,5.6 11.8,6.2 12.1,7.1 11.2,6.5 10.3,7.1 10.6,6.2 9.9,5.6 10.8,5.6' fill='%23FFF'/%3E%3C/g%3E%3C/svg%3E",
+}
+
+
+def _shared_motion_and_flag_css(lang: str) -> str:
+    active_flag = _FLAG_DATA_URIS.get(lang, _FLAG_DATA_URIS["az"])
+    return f"""
+        @keyframes dsPopIn {{
+            from {{ opacity: 0; transform: translateY(-6px) scale(0.97); }}
+            to {{ opacity: 1; transform: translateY(0) scale(1); }}
+        }}
+        @keyframes dsSoftSwap {{
+            from {{ opacity: 0.78; transform: translateY(3px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
+        }}
+        .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
+        [data-testid="stHeader"], [data-testid="stSidebar"],
+        [data-testid="stVerticalBlockBorderWrapper"], .ds-badge,
+        .st-key-ds_top_controls button, [data-testid="stPopoverBody"] button {{
+            transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                        color 0.28s ease,
+                        border-color 0.30s ease,
+                        box-shadow 0.30s ease,
+                        transform 0.20s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }}
+        .st-key-ds_hero_banner {{
+            animation: dsSoftSwap 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        .st-key-ds_top_controls button:hover {{
+            transform: translateY(-1px);
+        }}
+        .st-key-ds_top_controls button:active {{
+            transform: scale(0.97);
+        }}
+        [data-testid="stPopoverBody"] {{
+            min-width: 184px !important;
+            padding: 0.5rem !important;
+            border-radius: 12px !important;
+            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.24) !important;
+            animation: dsPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }}
+        [data-testid="stPopoverBody"] button {{
+            justify-content: flex-start !important;
+            gap: 9px !important;
+            border-radius: 8px !important;
+            font-weight: 500 !important;
+            padding: 0.38rem 0.65rem !important;
+        }}
+        .st-key-ds_top_controls [data-testid="stPopoverButton"]::before,
+        .st-key-lang_opt_az button::before,
+        .st-key-lang_opt_en button::before,
+        .st-key-lang_opt_ru button::before,
+        .st-key-lang_opt_tr button::before {{
+            content: "";
+            display: inline-block;
+            width: 18px;
+            height: 12px;
+            border-radius: 2px;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35);
+        }}
+        .st-key-ds_top_controls [data-testid="stPopoverButton"]::before {{
+            background-image: url("{active_flag}");
+            margin-right: 6px;
+        }}
+        .st-key-lang_opt_az button::before {{ background-image: url("{_FLAG_DATA_URIS['az']}"); }}
+        .st-key-lang_opt_en button::before {{ background-image: url("{_FLAG_DATA_URIS['en']}"); }}
+        .st-key-lang_opt_ru button::before {{ background-image: url("{_FLAG_DATA_URIS['ru']}"); }}
+        .st-key-lang_opt_tr button::before {{ background-image: url("{_FLAG_DATA_URIS['tr']}"); }}
+    """
+
+
+def _apply_theme_override(theme_mode: str, lang: str = "az") -> tuple[str, str]:
     """Apply crisp 1-click Dark or Light palette and return (plotly_font_color, plotly_grid_color)."""
+    motion_css = _shared_motion_and_flag_css(lang)
     native_theme = getattr(getattr(st.context, "theme", None), "type", None) or "dark"
     invert_canvas = theme_mode != native_theme
     if invert_canvas and theme_mode == "light":
@@ -498,6 +585,15 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
                 background-color: #0F766E;
                 display: inline-block;
             }}
+            [data-testid="stPopoverBody"] button[data-testid="stBaseButton-primary"] {{
+                background-color: #0F766E !important;
+                border-color: #0F766E !important;
+                color: #FFFFFF !important;
+            }}
+            [data-testid="stPopoverBody"] button[data-testid="stBaseButton-primary"] * {{
+                color: #FFFFFF !important;
+            }}
+            {motion_css}
             </style>
             """
         )
@@ -812,6 +908,15 @@ def _apply_theme_override(theme_mode: str) -> tuple[str, str]:
         [data-testid="stAlertContentInfo"] * {{
             color: #7DD3FC !important;
         }}
+        [data-testid="stPopoverBody"] button[data-testid="stBaseButton-primary"] {{
+            background-color: #14B8A6 !important;
+            border-color: #14B8A6 !important;
+            color: #042F2E !important;
+        }}
+        [data-testid="stPopoverBody"] button[data-testid="stBaseButton-primary"] * {{
+            color: #042F2E !important;
+        }}
+        {motion_css}
         </style>
         """
     )
@@ -1248,23 +1353,22 @@ def _render_top_right_controls() -> tuple[str, str]:
         key="ds_top_controls",
     ):
         with st.popover(
-            f":material/translate: {LANGUAGE_LABELS.get(cur_lang, cur_lang.upper())}",
+            LANGUAGE_LABELS.get(cur_lang, cur_lang.upper()),
             help=tr(cur_lang, "sb_lang"),
         ):
             st.caption(tr(cur_lang, "sb_lang"))
-            lang_choice = st.segmented_control(
-                "Language",
-                options=list(SUPPORTED_LANGUAGES),
-                format_func=lambda c: LANGUAGE_LABELS.get(c, c.upper()),
-                label_visibility="collapsed",
-                key="ui_lang",
-            )
-            if lang_choice is None:
-                cur_lang = st.session_state.get("last_valid_lang", "az")
-                st.session_state["ui_lang"] = cur_lang
-            else:
-                cur_lang = lang_choice
-                st.session_state["last_valid_lang"] = cur_lang
+            for code in SUPPORTED_LANGUAGES:
+                is_active = code == cur_lang
+                lbl = f"{_LANGUAGE_NAMES.get(code, code.upper())} ✓" if is_active else _LANGUAGE_NAMES.get(code, code.upper())
+                if st.button(
+                    lbl,
+                    key=f"lang_opt_{code}",
+                    type="primary" if is_active else "secondary",
+                    width="stretch",
+                ):
+                    st.session_state["ui_lang"] = code
+                    st.session_state["last_valid_lang"] = code
+                    st.rerun()
 
         next_theme = "light" if cur_theme == "dark" else "dark"
         btn_lbl = tr(cur_lang, "theme_light") if cur_theme == "dark" else tr(cur_lang, "theme_dark")
@@ -1729,7 +1833,7 @@ def _render_experiments_and_audit_view(bundle: PipelineBundle, lang: str) -> Non
 def main() -> None:
     _init_session_state()
     lang, theme_mode = _render_top_right_controls()
-    font_color, grid_color = _apply_theme_override(theme_mode)
+    font_color, grid_color = _apply_theme_override(theme_mode, lang)
     cfg = _render_sidebar(lang, theme_mode)
 
     df_si, source_key = cached_load_data(
