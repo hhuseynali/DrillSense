@@ -7,8 +7,7 @@
     },
     "backend": {
       "root": ".",
-      "entrypoint": "api/main.py",
-      "excludeFiles": "{tests/**,notebooks/**,data/raw/**,data/processed/**,.venv/**,apps/**}"
+      "entrypoint": "api/main.py"
     }
   },
   "rewrites": [

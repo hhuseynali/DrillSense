@@ -1,0 +1,5 @@
+tests/
+notebooks/
+data/raw/
+data/processed/
+.venv/
