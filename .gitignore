@@ -39,3 +39,8 @@ data/processed/*
 Thumbs.db
 .idea/
 .vscode/
+
+# Next.js / Node.js / Vercel
+node_modules/
+.next/
+.vercel/

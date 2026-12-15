@@ -1,0 +1,221 @@
+"""Integration tests for the DrillSense FastAPI backend."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+
+client = TestClient(app)
+
+EXPECTED_ANALYZE_KEYS = {
+    "source_key",
+    "well_name",
+    "max_depth_m",
+    "drill_median_mse_mpa",
+    "model_key",
+    "model_label",
+    "metrics",
+    "audit",
+    "state_summary",
+    "explained_events",
+    "telemetry",
+    "flagged_rows_csv",
+    "explained_events_csv",
+}
+
+EXPECTED_TELEMETRY_KEYS = {
+    "timestamp",
+    "hole_depth_m",
+    "bit_depth_m",
+    "wob_kn",
+    "rpm",
+    "torque_knm",
+    "torque_expected_knm",
+    "rop_m_h",
+    "rop_expected_m_h",
+    "mse_mpa",
+    "anomaly_score",
+    "anomaly_kept",
+    "operational_state",
+}
+
+
+def _assert_strict_json(payload: object) -> None:
+    """Verify payload serializes strictly with allow_nan=False (no NaN/Inf)."""
+    encoded = json.dumps(payload, allow_nan=False)
+    assert isinstance(encoded, str)
+
+
+def test_health_endpoint() -> None:
+    resp = client.get("/api/health")
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"status": "ok", "service": "drillsense-api"}
+
+
+@pytest.mark.parametrize("lang", ["az", "en", "ru", "tr"])
+def test_translations_endpoint_all_languages(lang: str) -> None:
+    resp = client.get("/api/translations", params={"lang": lang})
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    _assert_strict_json(data)
+    assert data["lang"] == lang
+    assert data["supported_languages"] == ["az", "en", "ru", "tr"]
+    assert set(data["language_labels"].keys()) == {"az", "en", "ru", "tr"}
+    assert "hero_title" in data["ui"]
+    assert set(data["model_labels"].keys()) == {"exp_c", "exp_d1", "exp_d0", "exp_a"}
+    assert "drilling" in data["state_labels"]
+
+
+def test_translations_unknown_language_falls_back_to_az() -> None:
+    resp = client.get("/api/translations", params={"lang": "xx"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["lang"] == "az"
+
+
+def test_analyze_default_endpoint_schema_and_sanitization() -> None:
+    resp = client.get(
+        "/api/analyze",
+        params={
+            "model_key": "exp_c",
+            "val_alert_rate": 0.05,
+            "min_consecutive": 3,
+            "eval_partition": "val_and_test",
+            "lang": "en",
+            "max_points": 250,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    _assert_strict_json(data)
+
+    assert EXPECTED_ANALYZE_KEYS.issubset(data.keys())
+    assert data["model_key"] == "exp_c"
+    assert data["source_key"] in {"src_cloud", "src_full", "src_demo"}
+    assert isinstance(data["well_name"], str) and len(data["well_name"]) > 0
+
+    audit = data["audit"]
+    for field in (
+        "n_rows",
+        "n_cols",
+        "memory_mb",
+        "duplicate_timestamps",
+        "is_monotonic_time",
+        "min_timestamp",
+        "max_timestamp",
+        "median_dt_sec",
+        "p95_dt_sec",
+        "max_dt_sec",
+        "gaps_over_60s",
+        "column_summary",
+    ):
+        assert field in audit
+    assert isinstance(audit["column_summary"], list)
+    assert len(audit["column_summary"]) > 0
+
+    assert isinstance(data["state_summary"], list)
+    assert isinstance(data["explained_events"], list)
+    assert isinstance(data["flagged_rows_csv"], str)
+    assert isinstance(data["explained_events_csv"], str)
+
+    telemetry = data["telemetry"]
+    assert set(telemetry.keys()) == EXPECTED_TELEMETRY_KEYS
+    lengths = {len(v) for v in telemetry.values()}
+    assert len(lengths) == 1
+    n_pts = next(iter(lengths))
+    assert 0 < n_pts <= 250
+
+
+def test_analyze_rejects_invalid_model_key() -> None:
+    resp = client.get("/api/analyze", params={"model_key": "invalid_model"})
+    assert resp.status_code == 400
+
+
+def test_analyze_csv_upload_returns_matching_schema() -> None:
+    n = 180
+    ts = pd.date_range("2024-01-01 00:00:00", periods=n, freq="10s", tz="UTC")
+    rng = np.random.default_rng(7)
+    wob_klbs = rng.normal(25.0, 1.0, size=n)
+    rpm = rng.normal(115.0, 2.5, size=n)
+    torque_kftlb = 8.0 + 0.05 * wob_klbs + rng.normal(0.0, 0.2, size=n)
+    rop_fth = rng.normal(60.0, 4.0, size=n)
+    torque_kftlb[140:150] += 10.0
+    rop_fth[140:150] *= 0.25
+
+    csv_df = pd.DataFrame(
+        {
+            "YYYY/MM/DD": ts.strftime("%Y/%m/%d"),
+            "HH:MM:SS": ts.strftime("%H:%M:%S"),
+            "Hole Depth (feet)": 9000.0 + np.cumsum(np.full(n, 0.2)),
+            "Bit Depth (feet)": 9000.0 + np.cumsum(np.full(n, 0.2)),
+            "Weight on Bit (klbs)": wob_klbs,
+            "Rotary RPM (RPM)": rpm,
+            "Torque (kft_lb)": torque_kftlb,
+            "Rate Of Penetration (ft/hr)": rop_fth,
+            "Standpipe Pressure (psi)": rng.normal(2200.0, 40.0, size=n),
+            "Hook Load (klbs)": np.full(n, 210.0),
+        }
+    )
+    csv_bytes = csv_df.to_csv(index=False).encode("utf-8")
+
+    resp = client.post(
+        "/api/analyze/csv",
+        files={"file": ("custom_test_well.csv", csv_bytes, "text/csv")},
+        data={
+            "bit_diam_in": "8.75",
+            "model_key": "exp_d0",
+            "val_alert_rate": "0.05",
+            "min_consecutive": "3",
+            "eval_partition": "val_and_test",
+            "lang": "tr",
+            "max_points": "100",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    _assert_strict_json(data)
+
+    assert EXPECTED_ANALYZE_KEYS.issubset(data.keys())
+    assert data["source_key"] == "src_uploaded"
+    assert data["well_name"] == "custom_test_well"
+    assert data["model_key"] == "exp_d0"
+    assert set(data["telemetry"].keys()) == EXPECTED_TELEMETRY_KEYS
+    assert len(data["telemetry"]["timestamp"]) <= 100
+
+
+def test_analyze_csv_empty_file_returns_400() -> None:
+    resp = client.post(
+        "/api/analyze/csv",
+        files={"file": ("empty.csv", b"   ", "text/csv")},
+    )
+    assert resp.status_code == 400
+
+
+def test_export_csv_endpoints() -> None:
+    r_flagged = client.get("/api/export/flagged", params={"model_key": "exp_c", "lang": "en"})
+    assert r_flagged.status_code == 200
+    assert "text/csv" in r_flagged.headers["content-type"]
+
+    r_events = client.get("/api/export/events", params={"model_key": "exp_c", "lang": "en"})
+    assert r_events.status_code == 200
+    assert "text/csv" in r_events.headers["content-type"]
+
+
+def test_experiments_endpoint() -> None:
+    resp = client.get("/api/experiments")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    _assert_strict_json(data)
+    assert set(data.keys()) == {
+        "week2_experiment_comparison",
+        "week2_pre_td_active_drilling_comparison",
+        "week2_synthetic_robustness",
+    }
+    assert len(data["week2_experiment_comparison"]) > 0
+    assert len(data["week2_pre_td_active_drilling_comparison"]) > 0
+    assert len(data["week2_synthetic_robustness"]) > 0
