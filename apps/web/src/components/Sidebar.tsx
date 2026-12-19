@@ -5,13 +5,22 @@ import { Database, FileSpreadsheet, SlidersHorizontal, UploadCloud, X } from "lu
 import { DrillSenseCompactIcon, DrillSenseLogo } from "@/components/BrandAssets";
 import { MODEL_KEYS } from "@/lib/constants";
 import { formatTemplate } from "@/lib/format";
-import type { EvalPartition, ModelKey, ThemeMode } from "@/types/drillsense";
+import type { EvalPartition, ModelKey, NavView, ThemeMode } from "@/types/drillsense";
+
+export interface SidebarNavItem {
+  key: NavView;
+  label: string;
+  icon: React.ReactNode;
+}
 
 interface SidebarProps {
   theme: ThemeMode;
   collapsed: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  navItems: SidebarNavItem[];
+  activeNav: NavView;
+  onChangeNav: (view: NavView) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
   modelLabels: Record<string, string>;
   wellName: string;
@@ -40,6 +49,9 @@ export function Sidebar(props: SidebarProps) {
     collapsed,
     mobileOpen,
     onCloseMobile,
+    navItems,
+    activeNav,
+    onChangeNav,
     t,
     modelLabels,
     wellName,
@@ -76,13 +88,13 @@ export function Sidebar(props: SidebarProps) {
   };
 
   const sidebarBody = (isCollapsed: boolean) => (
-    <div className="flex h-full flex-col justify-between overflow-y-auto px-4 py-4">
-      <div className="space-y-5">
-        {/* Logo */}
-        <div className="flex items-center justify-between gap-2">
+    <div className="flex h-full flex-col justify-between overflow-y-auto px-3.5 py-5">
+      <div className="space-y-6">
+        {/* Brand Logo (UI Fry clean minimal flame + wordmark) */}
+        <div className="flex items-center justify-between gap-2 px-1">
           {isCollapsed ? (
             <div className="mx-auto">
-              <DrillSenseCompactIcon />
+              <DrillSenseCompactIcon theme={theme} />
             </div>
           ) : (
             <DrillSenseLogo theme={theme} />
@@ -100,37 +112,42 @@ export function Sidebar(props: SidebarProps) {
           )}
         </div>
 
+        {/* Navigation Links (UI Fry vertical nav with tonal active row + lime accent) */}
+        <nav aria-label="Main navigation" className="space-y-1">
+          {navItems.map((item) => {
+            const active = activeNav === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                title={item.label}
+                onClick={() => {
+                  onChangeNav(item.key);
+                  onCloseMobile();
+                }}
+                className={`ds-theme-transition flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium cursor-pointer ${
+                  isCollapsed ? "justify-center" : "text-left"
+                }`}
+                style={{
+                  backgroundColor: active ? "var(--ds-surface-2)" : "transparent",
+                  color: active ? "var(--ds-accent)" : "var(--ds-text-muted)",
+                }}
+              >
+                <span className="shrink-0">{item.icon}</span>
+                {!isCollapsed && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
         {!isCollapsed && (
           <>
-            {/* Dynamic Well Metadata Card */}
-            <div
-              className="ds-theme-transition rounded-xl border p-3.5 space-y-1.5"
-              style={{
-                backgroundColor: "var(--ds-surface-2)",
-                borderColor: "var(--ds-border)",
-              }}
-            >
-              <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: "var(--ds-text)" }}>
-                <span className="h-2 w-2 rounded-full bg-teal-500 shrink-0" />
-                <span className="truncate">
-                  {isCustomCsv
-                    ? formatTemplate(t("sb_well_meta_custom_1"), { name: wellName })
-                    : t("sb_well_meta_1").replace(/\*\*/g, "")}
-                </span>
-              </div>
-              <p className="text-xs leading-relaxed" style={{ color: "var(--ds-text-muted)" }}>
-                {isCustomCsv
-                  ? formatTemplate(t("sb_well_meta_custom_2"), {
-                      dt: dtDisplay,
-                      rows: nRows.toLocaleString(),
-                    })
-                  : t("sb_well_meta_2").replace(/\*\*/g, "")}
-              </p>
-            </div>
-
             {/* Data Source */}
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--ds-text-muted)" }}>
+            <section className="space-y-3 pt-1 border-t" style={{ borderColor: "var(--ds-border)" }}>
+              <div
+                className="flex items-center gap-2 pt-3 text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--ds-text-subtle)" }}
+              >
                 <Database className="h-3.5 w-3.5" style={{ color: "var(--ds-accent)" }} />
                 <span>{t("sb_data_hdr")}</span>
               </div>
@@ -153,10 +170,10 @@ export function Sidebar(props: SidebarProps) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
                 }}
-                className="ds-theme-transition rounded-xl border-2 border-dashed p-3.5 text-center cursor-pointer hover:opacity-95"
+                className="ds-theme-transition rounded-xl border border-dashed p-3 text-center cursor-pointer hover:opacity-95"
                 style={{
                   borderColor: dragActive ? "var(--ds-accent)" : "var(--ds-border-strong)",
-                  backgroundColor: dragActive ? "rgba(20, 184, 166, 0.08)" : "var(--ds-surface-2)",
+                  backgroundColor: dragActive ? "var(--ds-accent-soft)" : "var(--ds-surface-2)",
                 }}
               >
                 <input
@@ -166,26 +183,26 @@ export function Sidebar(props: SidebarProps) {
                   className="hidden"
                   onChange={(e) => handleFiles(e.target.files)}
                 />
-                <UploadCloud className="mx-auto h-5 w-5 mb-1.5" style={{ color: "var(--ds-accent)" }} />
+                <UploadCloud className="mx-auto h-4 w-4 mb-1" style={{ color: "var(--ds-accent)" }} />
                 <p className="text-xs font-semibold" style={{ color: "var(--ds-text)" }}>
                   {t("sb_upload")}
                 </p>
-                <p className="mt-1 text-[11px] leading-snug" style={{ color: "var(--ds-text-muted)" }}>
+                <p className="mt-0.5 text-[10.5px] leading-snug" style={{ color: "var(--ds-text-muted)" }}>
                   {t("sb_upload_help")}
                 </p>
               </div>
 
               {uploadedFileName && (
                 <div
-                  className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
                   style={{
-                    backgroundColor: "rgba(20, 184, 166, 0.1)",
-                    borderColor: "rgba(20, 184, 166, 0.35)",
+                    backgroundColor: "var(--ds-accent-soft)",
+                    borderColor: "var(--ds-border-strong)",
                     color: "var(--ds-text)",
                   }}
                 >
                   <span className="flex items-center gap-1.5 truncate font-medium">
-                    <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-teal-400" />
+                    <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--ds-accent)" }} />
                     <span className="truncate">{uploadedFileName}</span>
                   </span>
                   <button
@@ -205,7 +222,7 @@ export function Sidebar(props: SidebarProps) {
 
               {/* Bit diameter */}
               <div className="space-y-1">
-                <label className="block text-xs font-medium" style={{ color: "var(--ds-text)" }}>
+                <label className="block text-[11px] font-medium" style={{ color: "var(--ds-text-muted)" }}>
                   {t("sb_bit_diam")}
                 </label>
                 <input
@@ -219,36 +236,36 @@ export function Sidebar(props: SidebarProps) {
                     const v = parseFloat(e.target.value);
                     if (Number.isFinite(v) && v >= 3 && v <= 36) onChangeBitDiamIn(v);
                   }}
-                  className="ds-theme-transition w-full rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
+                  className="ds-theme-transition w-full rounded-xl border px-3 py-1.5 text-xs font-mono font-medium focus:outline-none"
                   style={{
                     backgroundColor: "var(--ds-surface-2)",
                     borderColor: "var(--ds-border)",
                     color: "var(--ds-text)",
                   }}
                 />
-                <p className="text-[11px]" style={{ color: "var(--ds-text-subtle)" }}>
-                  {t("sb_bit_help")}
-                </p>
               </div>
             </section>
 
             {/* Model & Calibration */}
-            <section className="space-y-3 pt-1">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--ds-text-muted)" }}>
-                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: "var(--ds-accent-2)" }} />
+            <section className="space-y-3 pt-1 border-t" style={{ borderColor: "var(--ds-border)" }}>
+              <div
+                className="flex items-center gap-2 pt-3 text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--ds-text-subtle)" }}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: "var(--ds-peach)" }} />
                 <span>{t("sb_model_hdr")}</span>
               </div>
 
               {/* Model selector */}
               <div className="space-y-1">
-                <label className="block text-xs font-medium" style={{ color: "var(--ds-text)" }}>
+                <label className="block text-[11px] font-medium" style={{ color: "var(--ds-text-muted)" }}>
                   {t("sb_model_lbl")}
                 </label>
                 <select
                   value={modelKey}
                   disabled={isLoading}
                   onChange={(e) => onChangeModelKey(e.target.value as ModelKey)}
-                  className="ds-theme-transition w-full rounded-lg border px-2.5 py-2 text-xs font-medium focus:outline-none cursor-pointer"
+                  className="ds-theme-transition w-full rounded-xl border px-2.5 py-2 text-xs font-medium focus:outline-none cursor-pointer"
                   style={{
                     backgroundColor: "var(--ds-surface-2)",
                     borderColor: "var(--ds-border)",
@@ -265,11 +282,11 @@ export function Sidebar(props: SidebarProps) {
 
               {/* Eval Window toggle */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium" style={{ color: "var(--ds-text)" }}>
+                <label className="block text-[11px] font-medium" style={{ color: "var(--ds-text-muted)" }}>
                   {t("sb_eval_win")}
                 </label>
                 <div
-                  className="grid grid-cols-2 gap-1 rounded-lg border p-1"
+                  className="grid grid-cols-2 gap-1 rounded-xl border p-1"
                   style={{
                     backgroundColor: "var(--ds-surface-2)",
                     borderColor: "var(--ds-border)",
@@ -283,10 +300,10 @@ export function Sidebar(props: SidebarProps) {
                         type="button"
                         disabled={isLoading}
                         onClick={() => onChangeEvalPartition(opt)}
-                        className="ds-theme-transition rounded-md px-2 py-1.5 text-[11px] font-semibold cursor-pointer"
+                        className="ds-theme-transition rounded-lg px-2 py-1.5 text-[11px] font-semibold cursor-pointer"
                         style={{
                           backgroundColor: active ? "var(--ds-accent)" : "transparent",
-                          color: active ? "#FFFFFF" : "var(--ds-text-muted)",
+                          color: active ? "var(--ds-accent-text)" : "var(--ds-text-muted)",
                         }}
                       >
                         {opt === "val_and_test" ? t("eval_vt") : t("eval_t")}
@@ -298,8 +315,8 @@ export function Sidebar(props: SidebarProps) {
 
               {/* Validation Alert Rate slider */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium" style={{ color: "var(--ds-text)" }}>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-medium" style={{ color: "var(--ds-text-muted)" }}>
                     {t("sb_val_rate")}
                   </span>
                   <span className="font-mono font-semibold" style={{ color: "var(--ds-accent)" }}>
@@ -313,20 +330,18 @@ export function Sidebar(props: SidebarProps) {
                   step={0.01}
                   value={valAlertRate}
                   onChange={(e) => onChangeValAlertRate(parseFloat(e.target.value))}
-                  className="w-full accent-teal-500 cursor-pointer"
+                  className="w-full cursor-pointer"
+                  style={{ accentColor: "var(--ds-accent)" }}
                 />
-                <p className="text-[11px]" style={{ color: "var(--ds-text-subtle)" }}>
-                  {t("sb_val_help")}
-                </p>
               </div>
 
               {/* Persistence filter slider */}
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium" style={{ color: "var(--ds-text)" }}>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-medium" style={{ color: "var(--ds-text-muted)" }}>
                     {t("sb_persist")}
                   </span>
-                  <span className="font-mono font-semibold" style={{ color: "var(--ds-accent-2)" }}>
+                  <span className="font-mono font-semibold" style={{ color: "var(--ds-peach)" }}>
                     {minConsecutive}
                   </span>
                 </div>
@@ -337,22 +352,50 @@ export function Sidebar(props: SidebarProps) {
                   step={1}
                   value={minConsecutive}
                   onChange={(e) => onChangeMinConsecutive(parseInt(e.target.value, 10))}
-                  className="w-full accent-sky-500 cursor-pointer"
+                  className="w-full cursor-pointer"
+                  style={{ accentColor: "var(--ds-peach)" }}
                 />
-                <p className="text-[11px]" style={{ color: "var(--ds-text-subtle)" }}>
-                  {t("sb_persist_help")}
-                </p>
               </div>
             </section>
           </>
         )}
       </div>
 
+      {/* Bottom UI Fry Promo-style Well Metadata Card */}
       {!isCollapsed && (
-        <div className="pt-4 mt-4 border-t" style={{ borderColor: "var(--ds-border)" }}>
-          <p className="text-[11px] leading-relaxed" style={{ color: "var(--ds-text-subtle)" }}>
-            {t("sb_footer")}
+        <div
+          className="ds-promo-pattern ds-theme-transition mt-6 rounded-2xl border p-3.5 space-y-2.5"
+          style={{
+            backgroundColor: "var(--ds-surface-2)",
+            borderColor: "var(--ds-border)",
+          }}
+        >
+          <p className="text-xs font-bold truncate" style={{ color: "var(--ds-text)" }}>
+            {isCustomCsv
+              ? formatTemplate(t("sb_well_meta_custom_1"), { name: wellName })
+              : t("sb_well_meta_1").replace(/\*\*/g, "")}
           </p>
+          <p className="text-[11px] leading-snug" style={{ color: "var(--ds-text-muted)" }}>
+            {isCustomCsv
+              ? formatTemplate(t("sb_well_meta_custom_2"), {
+                  dt: dtDisplay,
+                  rows: nRows.toLocaleString(),
+                })
+              : t("sb_well_meta_2").replace(/\*\*/g, "")}
+          </p>
+          <div
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-bold"
+            style={{
+              backgroundColor: "var(--ds-accent)",
+              color: "var(--ds-accent-text)",
+            }}
+          >
+            <span
+              className="ds-live-dot h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: "var(--ds-accent-text)" }}
+            />
+            <span>{isCustomCsv ? "Custom CSV Active" : "SI / UTC • Live"}</span>
+          </div>
         </div>
       )}
     </div>
@@ -363,10 +406,10 @@ export function Sidebar(props: SidebarProps) {
       {/* Desktop sidebar */}
       <aside
         className={`ds-theme-transition hidden lg:block shrink-0 border-r ${
-          collapsed ? "w-[74px]" : "w-[304px]"
+          collapsed ? "w-[74px]" : "w-[276px]"
         }`}
         style={{
-          backgroundColor: "var(--ds-surface)",
+          backgroundColor: "var(--ds-sidebar)",
           borderColor: "var(--ds-border)",
         }}
       >
@@ -378,9 +421,9 @@ export function Sidebar(props: SidebarProps) {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onCloseMobile} />
           <aside
-            className="relative z-10 w-[304px] max-w-[85vw] h-full border-r shadow-2xl"
+            className="relative z-10 w-[280px] max-w-[85vw] h-full border-r shadow-2xl"
             style={{
-              backgroundColor: "var(--ds-surface)",
+              backgroundColor: "var(--ds-sidebar)",
               borderColor: "var(--ds-border)",
             }}
           >

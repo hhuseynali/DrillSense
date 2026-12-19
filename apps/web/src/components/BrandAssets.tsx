@@ -2,189 +2,55 @@ import React from "react";
 import type { LanguageCode, ThemeMode } from "@/types/drillsense";
 
 export function DrillSenseLogo({ theme }: { theme: ThemeMode }) {
-  if (theme === "light") {
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 260 54"
-        className="h-11 w-auto max-w-full select-none"
-        aria-label="DrillSense Physics-Informed AI"
-      >
-        <defs>
-          <linearGradient id="dsBgLight" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="100%" stopColor="#F1F5F9" />
-          </linearGradient>
-          <linearGradient id="dsSenseLight" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0F766E" />
-            <stop offset="100%" stopColor="#0284C7" />
-          </linearGradient>
-          <linearGradient id="dsEmblemLight" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#CCFBF1" />
-            <stop offset="100%" stopColor="#E0F2FE" />
-          </linearGradient>
-        </defs>
-        <rect
-          x="0.75"
-          y="0.75"
-          width="258.5"
-          height="52.5"
-          rx="12"
-          fill="url(#dsBgLight)"
-          stroke="#CBD5E1"
-          strokeWidth="1.25"
-        />
-        <path d="M 12 0.75 L 92 0.75" stroke="#0F766E" strokeWidth="2.2" strokeLinecap="round" />
-        <g transform="translate(8,8)">
-          <rect x="0" y="0" width="38" height="38" rx="9" fill="url(#dsEmblemLight)" stroke="#99F6E4" strokeWidth="1" />
-          <circle cx="19" cy="19" r="14" fill="none" stroke="#0F766E" strokeWidth="1.3" strokeOpacity="0.35" />
-          <circle
-            cx="19"
-            cy="19"
-            r="10.2"
-            fill="none"
-            stroke="#0284C7"
-            strokeWidth="1.25"
-            strokeDasharray="4.5 3.2"
-            strokeOpacity="0.8"
-          />
-          <polygon points="19,4.5 25.5,19 19,33.5 12.5,19" fill="#0F766E" />
-          <polygon points="19,9.5 22,19 19,28.5 16,19" fill="#F0FDFA" />
-          <polyline
-            points="6,19 12,19 14.5,15.5 17.5,22.5 20.5,16 23,19 32,19"
-            fill="none"
-            stroke="#0284C7"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="19" cy="19" r="2.2" fill="#0F172A" />
-        </g>
-        <text
-          x="56"
-          y="26.5"
-          fontFamily="Inter, Segoe UI, Arial, sans-serif"
-          fontSize="19"
-          fontWeight="800"
-          fill="#0F172A"
-          letterSpacing="0.2"
-        >
-          Drill<tspan fill="url(#dsSenseLight)">Sense</tspan>
-        </text>
-        <circle cx="59.5" cy="38.5" r="2.6" fill="#0F766E" />
-        <text
-          x="66.5"
-          y="41.5"
-          fontFamily="Inter, Segoe UI, Arial, sans-serif"
-          fontSize="8.8"
-          fontWeight="600"
-          fill="#475569"
-          letterSpacing="1.6"
-        >
-          PHYSICS-INFORMED AI
-        </text>
-      </svg>
-    );
-  }
+  const isLight = theme === "light";
+  const accent = isLight ? "#16A34A" : "#9DE47C";
+  const textFill = isLight ? "#141518" : "#F5F6F8";
+  const subFill = isLight ? "#5E626C" : "#8E929B";
+  const dotCore = isLight ? "#FFFFFF" : "#121316";
 
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 260 54"
-      className="h-11 w-auto max-w-full select-none"
-      aria-label="DrillSense Physics-Informed AI"
-    >
-      <defs>
-        <linearGradient id="dsBgDark" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#0A1326" />
-          <stop offset="100%" stopColor="#111E38" />
-        </linearGradient>
-        <linearGradient id="dsBorderDark" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.4" />
-        </linearGradient>
-        <linearGradient id="dsSenseDark" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#2DD4BF" />
-          <stop offset="100%" stopColor="#38BDF8" />
-        </linearGradient>
-        <radialGradient id="dsEmblemGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#14B8A6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect
-        x="0.75"
-        y="0.75"
-        width="258.5"
-        height="52.5"
-        rx="12"
-        fill="url(#dsBgDark)"
-        stroke="url(#dsBorderDark)"
-        strokeWidth="1.25"
-      />
-      <g transform="translate(8,8)">
-        <rect x="0" y="0" width="38" height="38" rx="9" fill="#070E1D" stroke="#1E293B" strokeWidth="1" />
-        <circle cx="19" cy="19" r="17" fill="url(#dsEmblemGlow)" />
-        <circle cx="19" cy="19" r="14" fill="none" stroke="#14B8A6" strokeWidth="1.3" strokeOpacity="0.45" />
-        <circle
-          cx="19"
-          cy="19"
-          r="10.2"
-          fill="none"
-          stroke="#38BDF8"
-          strokeWidth="1.25"
-          strokeDasharray="4.5 3.2"
-          strokeOpacity="0.85"
+    <div className="inline-flex items-center gap-2.5 select-none" aria-label="DrillSense Physics-Informed AI">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" className="h-9 w-9 shrink-0" aria-hidden="true">
+        <path
+          d="M18 3C18 3 8.5 13.4 8.5 21.2C8.5 26.8 12.8 31.5 18 31.5C23.2 31.5 27.5 26.8 27.5 21.2C27.5 13.4 18 3 18 3Z"
+          fill={accent}
         />
-        <polygon points="19,4.5 25.5,19 19,33.5 12.5,19" fill="#14B8A6" />
-        <polygon points="19,9.5 22,19 19,28.5 16,19" fill="#070E1D" />
-        <polyline
-          points="6,19 12,19 14.5,15.5 17.5,22.5 20.5,16 23,19 32,19"
-          fill="none"
-          stroke="#38BDF8"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeOpacity="0.9"
+        <path
+          d="M18 11.5L22.2 21.2L18 28.4L13.8 21.2L18 11.5Z"
+          fill={dotCore}
+          fillOpacity={isLight ? 0.25 : 0.22}
         />
-        <circle cx="19" cy="19" r="2.2" fill="#E0F2FE" />
-      </g>
-      <text
-        x="56"
-        y="26.5"
-        fontFamily="Inter, Segoe UI, Arial, sans-serif"
-        fontSize="19"
-        fontWeight="800"
-        fill="#F8FAFC"
-        letterSpacing="0.2"
-      >
-        Drill<tspan fill="url(#dsSenseDark)">Sense</tspan>
-      </text>
-      <circle cx="59.5" cy="38.5" r="2.6" fill="#14B8A6" />
-      <text
-        x="66.5"
-        y="41.5"
-        fontFamily="Inter, Segoe UI, Arial, sans-serif"
-        fontSize="8.8"
-        fontWeight="600"
-        fill="#94A3B8"
-        letterSpacing="1.6"
-      >
-        PHYSICS-INFORMED AI
-      </text>
-    </svg>
+        <circle cx="18" cy="21.5" r="3.4" fill={dotCore} />
+      </svg>
+      <div className="flex flex-col leading-none">
+        <span
+          className="text-[19px] font-extrabold tracking-tight"
+          style={{ color: textFill }}
+        >
+          drillsense<span style={{ color: accent }}>.</span>
+        </span>
+        <span
+          className="mt-1 text-[9px] font-semibold uppercase tracking-[0.18em]"
+          style={{ color: subFill }}
+        >
+          Physics-Informed AI
+        </span>
+      </div>
+    </div>
   );
 }
 
-export function DrillSenseCompactIcon() {
+export function DrillSenseCompactIcon({ theme = "dark" }: { theme?: ThemeMode }) {
+  const isLight = theme === "light";
+  const accent = isLight ? "#16A34A" : "#9DE47C";
+  const dotCore = isLight ? "#FFFFFF" : "#121316";
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38" className="h-9 w-9 shrink-0" aria-hidden="true">
-      <rect x="0" y="0" width="38" height="38" rx="9" fill="#070E1D" stroke="#1E293B" strokeWidth="1" />
-      <circle cx="19" cy="19" r="14" fill="none" stroke="#14B8A6" strokeWidth="1.3" strokeOpacity="0.55" />
-      <circle cx="19" cy="19" r="10.2" fill="none" stroke="#38BDF8" strokeWidth="1.25" strokeDasharray="4.5 3.2" />
-      <polygon points="19,4.5 25.5,19 19,33.5 12.5,19" fill="#14B8A6" />
-      <polygon points="19,9.5 22,19 19,28.5 16,19" fill="#070E1D" />
-      <circle cx="19" cy="19" r="2.2" fill="#E0F2FE" />
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" className="h-9 w-9 shrink-0" aria-hidden="true">
+      <path
+        d="M18 3C18 3 8.5 13.4 8.5 21.2C8.5 26.8 12.8 31.5 18 31.5C23.2 31.5 27.5 26.8 27.5 21.2C27.5 13.4 18 3 18 3Z"
+        fill={accent}
+      />
+      <circle cx="18" cy="21.5" r="3.4" fill={dotCore} />
     </svg>
   );
 }

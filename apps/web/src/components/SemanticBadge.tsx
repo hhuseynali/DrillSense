@@ -3,14 +3,16 @@ import React from "react";
 export type BadgeTone = "blue" | "green" | "slate" | "orange" | "red";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  blue: "bg-sky-500/15 text-sky-700 border-sky-500/35 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-400/40",
   green:
-    "bg-emerald-500/15 text-emerald-700 border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-400/40",
-  slate:
-    "bg-slate-500/12 text-slate-700 border-slate-400/40 dark:bg-slate-400/15 dark:text-slate-200 dark:border-slate-400/30",
+    "bg-green-600/12 text-green-700 border-green-600/30 dark:bg-[#9DE47C]/15 dark:text-[#9DE47C] dark:border-[#9DE47C]/35",
+  blue:
+    "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:bg-[#E2E8A4]/14 dark:text-[#E2E8A4] dark:border-[#E2E8A4]/35",
   orange:
-    "bg-amber-500/15 text-amber-800 border-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-400/40",
-  red: "bg-rose-500/15 text-rose-700 border-rose-500/40 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-400/40",
+    "bg-orange-500/12 text-orange-700 border-orange-500/30 dark:bg-[#F4BFA8]/14 dark:text-[#F4BFA8] dark:border-[#F4BFA8]/35",
+  red:
+    "bg-rose-500/12 text-rose-700 border-rose-500/30 dark:bg-[#F77A7E]/16 dark:text-[#F77A7E] dark:border-[#F77A7E]/38",
+  slate:
+    "bg-neutral-500/10 text-neutral-700 border-neutral-400/35 dark:bg-white/6 dark:text-[#CBD0DA] dark:border-white/12",
 };
 
 interface SemanticBadgeProps {

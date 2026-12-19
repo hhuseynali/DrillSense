@@ -11,6 +11,7 @@ interface AlertsViewProps {
   data: AnalyzeResponse;
   lang: LanguageCode;
   stateLabels: Record<string, string>;
+  searchQuery?: string;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
@@ -28,7 +29,7 @@ function buildFallbackEventsCsv(events: AnalyzeResponse["explained_events"]): st
   return lines.join("\n");
 }
 
-export function AlertsView({ data, lang, stateLabels, t }: AlertsViewProps) {
+export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: AlertsViewProps) {
   const events = data.explained_events ?? [];
   const availStates = useMemo(
     () => Array.from(new Set(events.map((e) => String(e.operational_state)))).sort(),
@@ -37,10 +38,19 @@ export function AlertsView({ data, lang, stateLabels, t }: AlertsViewProps) {
   const [selectedStates, setSelectedStates] = useState<string[] | null>(null);
 
   const activeStates = selectedStates ?? availStates;
-  const filtered = useMemo(
-    () => events.filter((e) => activeStates.includes(String(e.operational_state))),
-    [events, activeStates]
-  );
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return events.filter((e) => {
+      if (!activeStates.includes(String(e.operational_state))) return false;
+      if (!q) return true;
+      return (
+        String(e.event_id ?? "").toLowerCase().includes(q) ||
+        String(e.operational_state ?? "").toLowerCase().includes(q) ||
+        String(e.evidence ?? "").toLowerCase().includes(q) ||
+        String(e.interpretation ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [events, activeStates, searchQuery]);
 
   const toggleState = (st: string) => {
     const current = selectedStates ?? availStates;
@@ -72,7 +82,7 @@ export function AlertsView({ data, lang, stateLabels, t }: AlertsViewProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold" style={{ color: "var(--ds-text)" }}>
-          <CheckCircle2 className="h-5 w-5 text-teal-400" />
+          <CheckCircle2 className="h-5 w-5" style={{ color: "var(--ds-accent)" }} />
           <span>{t("alerts_hdr")}</span>
         </h2>
       </div>
@@ -90,7 +100,7 @@ export function AlertsView({ data, lang, stateLabels, t }: AlertsViewProps) {
             color: "var(--ds-text)",
           }}
         >
-          <Download className="h-4 w-4 text-teal-400" />
+          <Download className="h-4 w-4" style={{ color: "var(--ds-accent)" }} />
           <span>{formatTemplate(t("dl_rows"), { n: flaggedCount.toLocaleString() })}</span>
         </button>
 
@@ -105,7 +115,7 @@ export function AlertsView({ data, lang, stateLabels, t }: AlertsViewProps) {
             color: "var(--ds-text)",
           }}
         >
-          <Download className="h-4 w-4 text-sky-400" />
+          <Download className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />
           <span>{formatTemplate(t("dl_events"), { n: events.length.toLocaleString() })}</span>
         </button>
       </div>
@@ -142,7 +152,7 @@ export function AlertsView({ data, lang, stateLabels, t }: AlertsViewProps) {
                     style={{
                       backgroundColor: active ? "var(--ds-accent)" : "var(--ds-surface)",
                       borderColor: active ? "var(--ds-accent)" : "var(--ds-border)",
-                      color: active ? "#FFFFFF" : "var(--ds-text-muted)",
+                      color: active ? "var(--ds-accent-text)" : "var(--ds-text-muted)",
                     }}
                   >
                     {lbl}

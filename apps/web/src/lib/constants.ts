@@ -1,12 +1,12 @@
 import type { LanguageCode, ModelKey } from "@/types/drillsense";
 
 export const STATE_COLORS: Record<string, string> = {
-  drilling: "#0F766E",
-  circulating: "#0284C7",
-  tripping: "#D97706",
-  connection: "#7C3AED",
-  idle: "#64748B",
-  unknown: "#EA580C",
+  drilling: "#9DE47C",
+  circulating: "#E2E8A4",
+  tripping: "#F4BFA8",
+  connection: "#F77A7E",
+  idle: "#8E929B",
+  unknown: "#D4A373",
 };
 
 export const LANGUAGE_OPTIONS: { code: LanguageCode; short: string; name: string }[] = [

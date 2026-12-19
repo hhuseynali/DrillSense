@@ -105,7 +105,7 @@ export function ExperimentsView({ data, experiments, t }: ExperimentsViewProps) 
   return (
     <div className="space-y-5">
       <h2 className="flex items-center gap-2 text-lg font-bold" style={{ color: "var(--ds-text)" }}>
-        <FlaskConical className="h-5 w-5 text-teal-400" />
+        <FlaskConical className="h-5 w-5" style={{ color: "var(--ds-accent)" }} />
         <span>{t("exp_hdr")}</span>
       </h2>
 
@@ -113,7 +113,7 @@ export function ExperimentsView({ data, experiments, t }: ExperimentsViewProps) 
       <DataTableCard title={t("exp_pre_hdr")} caption={t("exp_pre_cap")} rows={preTdComp} />
       <DataTableCard
         title={t("exp_rob_hdr")}
-        icon={<Microscope className="h-4 w-4 text-sky-400" />}
+        icon={<Microscope className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />}
         rows={robComp}
       />
       <DataTableCard

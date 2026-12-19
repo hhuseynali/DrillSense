@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, BellRing, FlaskConical, Loader2, PlayCircle } from "lucide-react";
+import { AlertTriangle, BellRing, FlaskConical, LayoutGrid, Loader2, PlayCircle } from "lucide-react";
 import { AlertsView } from "@/components/AlertsView";
 import { ExperimentsView } from "@/components/ExperimentsView";
 import { HeroBanner } from "@/components/HeroBanner";
@@ -28,6 +28,7 @@ export function DashboardClient() {
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [navView, setNavView] = useState<NavView>("overview");
   const [modelKey, setModelKey] = useState<ModelKey>("exp_c");
@@ -133,7 +134,7 @@ export function DashboardClient() {
   const points = useMemo(() => telemetryToPoints(analysis?.telemetry), [analysis?.telemetry]);
 
   const navItems: { key: NavView; label: string; icon: React.ReactNode }[] = [
-    { key: "overview", label: t("nav_overview"), icon: <BarChart3 className="h-4 w-4" /> },
+    { key: "overview", label: t("nav_overview"), icon: <LayoutGrid className="h-4 w-4" /> },
     { key: "replay", label: t("nav_replay"), icon: <PlayCircle className="h-4 w-4" /> },
     { key: "alerts", label: t("nav_alerts"), icon: <BellRing className="h-4 w-4" /> },
     { key: "experiments", label: t("nav_experiments"), icon: <FlaskConical className="h-4 w-4" /> },
@@ -150,6 +151,9 @@ export function DashboardClient() {
         collapsed={sidebarCollapsed}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
+        navItems={navItems}
+        activeNav={navView}
+        onChangeNav={setNavView}
         t={t}
         modelLabels={modelLabels}
         wellName={wellName}
@@ -182,9 +186,16 @@ export function DashboardClient() {
           onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           themeLabel={theme === "dark" ? t("theme_light") : t("theme_dark")}
+          searchQuery={searchQuery}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            if (q.trim().length > 0 && navView !== "alerts") {
+              setNavView("alerts");
+            }
+          }}
         />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1480px] w-full mx-auto space-y-6">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1520px] w-full mx-auto space-y-6">
           <HeroBanner
             wellName={wellName}
             title={t("hero_title")}
@@ -203,10 +214,10 @@ export function DashboardClient() {
             calculatingText={t("calculating")}
           />
 
-          {/* 4 Navigation Views */}
+          {/* Compact Mobile Tab Bar (hidden on lg+ where nav lives in Sidebar) */}
           <nav
-            aria-label="Dashboard sections"
-            className="ds-theme-transition flex flex-wrap gap-2 rounded-2xl border p-1.5"
+            aria-label="Mobile dashboard sections"
+            className="ds-theme-transition flex lg:hidden flex-wrap gap-1.5 rounded-2xl border p-1.5"
             style={{ backgroundColor: "var(--ds-surface)", borderColor: "var(--ds-border)" }}
           >
             {navItems.map((item) => {
@@ -216,14 +227,14 @@ export function DashboardClient() {
                   key={item.key}
                   type="button"
                   onClick={() => setNavView(item.key)}
-                  className="ds-theme-transition flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer"
+                  className="ds-theme-transition flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
                   style={{
-                    backgroundColor: active ? "var(--ds-accent)" : "transparent",
-                    color: active ? "#FFFFFF" : "var(--ds-text-muted)",
+                    backgroundColor: active ? "var(--ds-surface-2)" : "transparent",
+                    color: active ? "var(--ds-accent)" : "var(--ds-text-muted)",
                   }}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
@@ -246,7 +257,7 @@ export function DashboardClient() {
               className="rounded-2xl border p-12 flex flex-col items-center justify-center gap-3"
               style={{ backgroundColor: "var(--ds-surface)", borderColor: "var(--ds-border)" }}
             >
-              <Loader2 className="h-7 w-7 animate-spin text-teal-400" />
+              <Loader2 className="h-7 w-7 animate-spin" style={{ color: "var(--ds-accent)" }} />
               <p className="text-sm font-medium" style={{ color: "var(--ds-text-muted)" }}>
                 {t("calculating")}...
               </p>
@@ -254,11 +265,17 @@ export function DashboardClient() {
           ) : analysis ? (
             <div className={loading ? "opacity-75 transition-opacity" : ""}>
               {navView === "overview" && (
-                <OverviewView data={analysis} points={points} stateLabels={stateLabels} t={t} />
+                <OverviewView data={analysis} points={points} stateLabels={stateLabels} theme={theme} t={t} />
               )}
               {navView === "replay" && <ReplayView points={points} stateLabels={stateLabels} t={t} />}
               {navView === "alerts" && (
-                <AlertsView data={analysis} lang={lang} stateLabels={stateLabels} t={t} />
+                <AlertsView
+                  data={analysis}
+                  lang={lang}
+                  stateLabels={stateLabels}
+                  searchQuery={searchQuery}
+                  t={t}
+                />
               )}
               {navView === "experiments" && (
                 <ExperimentsView data={analysis} experiments={experiments} t={t} />

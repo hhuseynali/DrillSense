@@ -39,9 +39,9 @@ function ScadaRadialGauge({
   const warnFrac = warnStart / maxVal;
   const critFrac = critStart / maxVal;
 
-  let activeColor = "#0F766E";
-  if (safeVal >= critStart) activeColor = "#DC2626";
-  else if (safeVal >= warnStart) activeColor = "#D97706";
+  let activeColor = "#9DE47C";
+  if (safeVal >= critStart) activeColor = "#F77A7E";
+  else if (safeVal >= warnStart) activeColor = "#F4BFA8";
 
   const arcPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
 
@@ -198,8 +198,11 @@ export function ReplayView({ points, stateLabels, t }: ReplayViewProps) {
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
-              className="ds-theme-transition flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer"
-              style={{ backgroundColor: playing ? "#D97706" : "var(--ds-accent)" }}
+              className="ds-theme-transition flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm cursor-pointer"
+              style={{
+                backgroundColor: playing ? "#F4BFA8" : "var(--ds-accent)",
+                color: playing ? "#121316" : "var(--ds-accent-text)",
+              }}
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               <span>{t("replay_play")}</span>
@@ -234,7 +237,8 @@ export function ReplayView({ points, stateLabels, t }: ReplayViewProps) {
               step={30}
               value={windowLen}
               onChange={(e) => setWindowLen(parseInt(e.target.value, 10))}
-              className="w-full accent-teal-500 cursor-pointer"
+              className="w-full cursor-pointer"
+              style={{ accentColor: "var(--ds-accent)" }}
             />
           </div>
 
@@ -250,7 +254,8 @@ export function ReplayView({ points, stateLabels, t }: ReplayViewProps) {
               step={5}
               value={stepSize}
               onChange={(e) => setStepSize(parseInt(e.target.value, 10))}
-              className="w-full accent-sky-500 cursor-pointer"
+              className="w-full cursor-pointer"
+              style={{ accentColor: "var(--ds-peach)" }}
             />
           </div>
         </div>
@@ -285,7 +290,7 @@ export function ReplayView({ points, stateLabels, t }: ReplayViewProps) {
             label: t("replay_score"),
             value: scoreVal,
             sub: isAnom ? t("replay_anom") : t("replay_norm"),
-            highlight: isAnom ? "text-rose-400" : "text-emerald-400",
+            highlight: isAnom ? "text-rose-600 dark:text-[#F77A7E]" : "text-green-700 dark:text-[#9DE47C]",
           },
         ].map((item, i) => (
           <div

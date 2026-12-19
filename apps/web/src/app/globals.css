@@ -7,43 +7,59 @@
 
 :root,
 [data-theme="dark"] {
-  --ds-bg: #070e1a;
-  --ds-surface: #0d1729;
-  --ds-surface-2: #111f36;
-  --ds-surface-elevated: #152540;
-  --ds-border: rgba(148, 163, 184, 0.16);
-  --ds-border-strong: rgba(56, 189, 248, 0.32);
-  --ds-text: #f1f5f9;
-  --ds-text-muted: #94a3b8;
-  --ds-text-subtle: #64748b;
-  --ds-accent: #14b8a6;
-  --ds-accent-2: #38bdf8;
-  --ds-hero-bg: linear-gradient(135deg, #0b1629 0%, #101f3a 55%, #0b1a2e 100%);
-  --ds-chart-grid: rgba(148, 163, 184, 0.14);
-  --ds-chart-text: #cbd5e1;
-  --ds-tooltip-bg: rgba(10, 19, 38, 0.96);
-  --ds-tooltip-border: rgba(56, 189, 248, 0.35);
-  --ds-shadow: 0 12px 32px -10px rgba(2, 6, 23, 0.65);
+  --ds-bg: #121316;
+  --ds-sidebar: #18191d;
+  --ds-surface: #1c1d22;
+  --ds-surface-2: #23252b;
+  --ds-surface-elevated: #282a31;
+  --ds-track: #25272d;
+  --ds-border: rgba(255, 255, 255, 0.075);
+  --ds-border-strong: rgba(157, 228, 124, 0.36);
+  --ds-text: #f5f6f8;
+  --ds-text-muted: #8e929b;
+  --ds-text-subtle: #686c76;
+  --ds-accent: #9de47c;
+  --ds-accent-text: #121316;
+  --ds-accent-soft: rgba(157, 228, 124, 0.14);
+  --ds-accent-2: #e2e8a4;
+  --ds-peach: #f4bfa8;
+  --ds-coral: #f77a7e;
+  --ds-sage: #89b873;
+  --ds-hero-bg: linear-gradient(135deg, #1b1c21 0%, #1f2127 65%, #1a1f1c 100%);
+  --ds-header-bg: rgba(18, 19, 22, 0.88);
+  --ds-chart-grid: rgba(255, 255, 255, 0.06);
+  --ds-chart-text: #8e929b;
+  --ds-tooltip-bg: rgba(24, 25, 29, 0.96);
+  --ds-tooltip-border: rgba(157, 228, 124, 0.3);
+  --ds-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.55);
 }
 
 [data-theme="light"] {
-  --ds-bg: #f4f7fb;
+  --ds-bg: #f6f6f3;
+  --ds-sidebar: #ffffff;
   --ds-surface: #ffffff;
-  --ds-surface-2: #f8fafc;
-  --ds-surface-elevated: #f1f5f9;
-  --ds-border: rgba(15, 23, 42, 0.11);
-  --ds-border-strong: rgba(15, 118, 110, 0.28);
-  --ds-text: #0f172a;
-  --ds-text-muted: #475569;
-  --ds-text-subtle: #64748b;
-  --ds-accent: #0f766e;
-  --ds-accent-2: #0284c7;
-  --ds-hero-bg: linear-gradient(135deg, #ffffff 0%, #f0fdfa 55%, #eff6ff 100%);
-  --ds-chart-grid: rgba(15, 23, 42, 0.09);
-  --ds-chart-text: #334155;
+  --ds-surface-2: #f1f2ee;
+  --ds-surface-elevated: #e8eae4;
+  --ds-track: #eceee8;
+  --ds-border: rgba(18, 19, 22, 0.09);
+  --ds-border-strong: rgba(22, 163, 74, 0.3);
+  --ds-text: #141518;
+  --ds-text-muted: #5e626c;
+  --ds-text-subtle: #868b96;
+  --ds-accent: #16a34a;
+  --ds-accent-text: #ffffff;
+  --ds-accent-soft: rgba(22, 163, 74, 0.11);
+  --ds-accent-2: #ca8a04;
+  --ds-peach: #ea580c;
+  --ds-coral: #e11d48;
+  --ds-sage: #16a34a;
+  --ds-hero-bg: linear-gradient(135deg, #ffffff 0%, #f7fbf4 65%, #fef6f2 100%);
+  --ds-header-bg: rgba(246, 246, 243, 0.88);
+  --ds-chart-grid: rgba(18, 19, 22, 0.07);
+  --ds-chart-text: #5e626c;
   --ds-tooltip-bg: rgba(255, 255, 255, 0.98);
-  --ds-tooltip-border: rgba(15, 23, 42, 0.14);
-  --ds-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.1);
+  --ds-tooltip-border: rgba(18, 19, 22, 0.12);
+  --ds-shadow: 0 8px 24px -10px rgba(18, 19, 22, 0.08);
 }
 
 html,
@@ -62,22 +78,37 @@ body {
     background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     color 0.28s ease,
     border-color 0.3s ease,
-    box-shadow 0.3s ease;
+    box-shadow 0.3s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ds-promo-pattern {
+  background-image:
+    radial-gradient(circle at 85% 20%, rgba(157, 228, 124, 0.12) 0%, transparent 55%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+}
+
+[data-theme="light"] .ds-promo-pattern {
+  background-image:
+    radial-gradient(circle at 85% 20%, rgba(22, 163, 74, 0.1) 0%, transparent 55%),
+    linear-gradient(135deg, rgba(18, 19, 22, 0.025) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(18, 19, 22, 0.025) 25%, transparent 25%);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
 }
 
 @keyframes dsPopIn {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
 .ds-pop-in {
-  animation: dsPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dsPopIn 0.18s ease-out;
 }
 
 @keyframes dsPulseDot {
@@ -107,10 +138,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: rgba(142, 146, 155, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(142, 146, 155, 0.48);
 }

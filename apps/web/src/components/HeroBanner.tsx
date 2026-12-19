@@ -45,91 +45,85 @@ export function HeroBanner({
       : calculatingText;
 
   return (
-    <section
-      className="ds-theme-transition rounded-2xl border p-5 sm:p-6 shadow-sm"
-      style={{
-        background: "var(--ds-hero-bg)",
-        borderColor: "var(--ds-border)",
-        boxShadow: "var(--ds-shadow)",
-      }}
-    >
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-center">
-        <div className="xl:col-span-8 space-y-3">
-          {/* Eyebrow live pill */}
-          <div
-            className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold tracking-widest uppercase"
-            style={{
-              backgroundColor: "rgba(20, 184, 166, 0.12)",
-              borderColor: "rgba(20, 184, 166, 0.35)",
-              color: "var(--ds-accent)",
-            }}
-          >
-            <span className="ds-live-dot h-2 w-2 rounded-full bg-teal-400" />
-            <span>DRILLSENSE • {wellName.toUpperCase()} • PHYSICS-INFORMED AI</span>
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight" style={{ color: "var(--ds-text)" }}>
-            {title}
-          </h1>
-
-          <p className="text-xs sm:text-sm leading-relaxed max-w-3xl" style={{ color: "var(--ds-text-muted)" }}>
-            {caption}
-          </p>
-
-          {/* Semantic colored badges (blue, green, slate, orange) */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <SemanticBadge tone="blue" icon={<Database className="h-3.5 w-3.5" />}>
-              {sourceLabel} ({nRows.toLocaleString()})
-            </SemanticBadge>
-            <SemanticBadge tone="green" icon={<Cpu className="h-3.5 w-3.5" />}>
-              {modelLabel}
-            </SemanticBadge>
-            <SemanticBadge tone="slate" icon={<Ruler className="h-3.5 w-3.5" />}>
-              {badgeSi}
-            </SemanticBadge>
-            <SemanticBadge tone="orange" icon={<FlaskConical className="h-3.5 w-3.5" />}>
-              {badgeProto}
-            </SemanticBadge>
-          </div>
-        </div>
-
-        {/* Well Telemetry Snapshot */}
+    <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
+      {/* Greeting / Title block matching UI Fry header */}
+      <div className="space-y-2.5 max-w-3xl">
         <div
-          className="xl:col-span-4 ds-theme-transition rounded-xl border p-4 space-y-3"
+          className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase"
           style={{
-            backgroundColor: "var(--ds-surface)",
-            borderColor: "var(--ds-border)",
+            backgroundColor: "var(--ds-accent-soft)",
+            borderColor: "var(--ds-border-strong)",
+            color: "var(--ds-accent)",
           }}
         >
-          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--ds-text-muted)" }}>
+          <span
+            className="ds-live-dot h-1.5 w-1.5 rounded-full"
+            style={{ backgroundColor: "var(--ds-accent)" }}
+          />
+          <span>{wellName.toUpperCase()} • PHYSICS-INFORMED AI</span>
+        </div>
+
+        <h1
+          className="text-2xl sm:text-[28px] font-extrabold tracking-tight leading-tight"
+          style={{ color: "var(--ds-text)" }}
+        >
+          {title}
+        </h1>
+
+        <p className="text-xs sm:text-[13px] leading-relaxed" style={{ color: "var(--ds-text-muted)" }}>
+          {caption}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <SemanticBadge tone="blue" icon={<Database className="h-3.5 w-3.5" />}>
+            {sourceLabel} ({nRows.toLocaleString()})
+          </SemanticBadge>
+          <SemanticBadge tone="green" icon={<Cpu className="h-3.5 w-3.5" />}>
+            {modelLabel}
+          </SemanticBadge>
+          <SemanticBadge tone="slate" icon={<Ruler className="h-3.5 w-3.5" />}>
+            {badgeSi}
+          </SemanticBadge>
+          <SemanticBadge tone="orange" icon={<FlaskConical className="h-3.5 w-3.5" />}>
+            {badgeProto}
+          </SemanticBadge>
+        </div>
+      </div>
+
+      {/* Compact Snapshot Card on the right */}
+      <div
+        className="ds-theme-transition shrink-0 rounded-2xl border p-4 xl:w-[320px] grid grid-cols-2 gap-4"
+        style={{
+          backgroundColor: "var(--ds-surface)",
+          borderColor: "var(--ds-border)",
+        }}
+      >
+        <div className="col-span-2 flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--ds-text-muted)" }}>
             {summaryTitle}
           </p>
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--ds-accent)" }} />
+        </div>
 
-          <div className="grid grid-cols-2 xl:grid-cols-1 gap-3">
-            <div>
-              <p className="text-xs" style={{ color: "var(--ds-text-muted)" }}>
-                {maxDepthLbl}
-              </p>
-              <p className="text-xl font-extrabold tracking-tight" style={{ color: "var(--ds-text)" }}>
-                {maxDepthM.toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} m
-              </p>
-              <p className="text-[11px] font-medium truncate" style={{ color: "var(--ds-accent)" }}>
-                {wellName}
-              </p>
-            </div>
+        <div>
+          <p className="text-[11px]" style={{ color: "var(--ds-text-muted)" }}>
+            {maxDepthLbl}
+          </p>
+          <p className="mt-0.5 text-lg font-extrabold tracking-tight font-mono" style={{ color: "var(--ds-text)" }}>
+            {maxDepthM.toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} m
+          </p>
+        </div>
 
-            <div className="xl:pt-2 xl:border-t" style={{ borderColor: "var(--ds-border)" }}>
-              <p className="text-xs" style={{ color: "var(--ds-text-muted)" }}>
-                {medMseLbl}
-              </p>
-              <p className="text-xl font-extrabold tracking-tight" style={{ color: "var(--ds-text)" }}>
-                {mseStr}
-              </p>
-              <p className="text-[11px]" style={{ color: "var(--ds-text-subtle)" }}>
-                {medMseSub}
-              </p>
-            </div>
-          </div>
+        <div className="border-l pl-3.5" style={{ borderColor: "var(--ds-border)" }}>
+          <p className="text-[11px]" style={{ color: "var(--ds-text-muted)" }}>
+            {medMseLbl}
+          </p>
+          <p className="mt-0.5 text-lg font-extrabold tracking-tight font-mono" style={{ color: "var(--ds-text)" }}>
+            {mseStr}
+          </p>
+          <p className="text-[10px] truncate" style={{ color: "var(--ds-text-subtle)" }}>
+            {medMseSub}
+          </p>
         </div>
       </div>
     </section>

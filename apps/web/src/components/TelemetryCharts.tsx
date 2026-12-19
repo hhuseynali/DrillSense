@@ -17,10 +17,11 @@ import {
 } from "recharts";
 import { Activity, Gauge, Ruler, Zap } from "lucide-react";
 import { downsampleArray } from "@/lib/format";
-import type { TelemetryPoint } from "@/types/drillsense";
+import type { TelemetryPoint, ThemeMode } from "@/types/drillsense";
 
 interface TelemetryChartsProps {
   points: TelemetryPoint[];
+  theme?: ThemeMode;
   t: (key: string) => string;
   maxPoints?: number;
 }
@@ -53,7 +54,7 @@ function CustomTooltip({
         {payload.map((entry, idx) => (
           <div key={idx} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color ?? "#38bdf8" }} />
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color ?? "#9DE47C" }} />
               <span style={{ color: "var(--ds-text-muted)" }}>{entry.name}:</span>
             </span>
             <span className="font-mono font-semibold">
@@ -66,7 +67,13 @@ function CustomTooltip({
   );
 }
 
-export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsProps) {
+export function TelemetryCharts({ points, theme = "dark", t, maxPoints = 900 }: TelemetryChartsProps) {
+  const isLight = theme === "light";
+  const lime = isLight ? "#16A34A" : "#9DE47C";
+  const yellow = isLight ? "#CA8A04" : "#E2E8A4";
+  const peach = isLight ? "#EA580C" : "#F4BFA8";
+  const coral = isLight ? "#E11D48" : "#F77A7E";
+
   const chartData = useMemo(() => {
     const sampled = downsampleArray(points, maxPoints);
     return sampled.map((p) => ({
@@ -85,7 +92,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
       >
         <div className="mb-3">
           <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold" style={{ color: "var(--ds-text)" }}>
-            <Gauge className="h-4 w-4 text-sky-400" />
+            <Gauge className="h-4 w-4" style={{ color: yellow }} />
             <span>{t("torque_hdr")}</span>
           </h3>
           <p className="mt-0.5 text-xs" style={{ color: "var(--ds-text-muted)" }}>
@@ -118,7 +125,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
                 type="monotone"
                 dataKey="torque_knm"
                 name={t("torque_leg_act")}
-                stroke="#0284C7"
+                stroke={yellow}
                 strokeWidth={1.8}
                 dot={false}
                 isAnimationActive={false}
@@ -127,7 +134,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
                 type="monotone"
                 dataKey="torque_expected_knm"
                 name={t("torque_leg_exp")}
-                stroke="#059669"
+                stroke={lime}
                 strokeWidth={1.6}
                 strokeDasharray="5 4"
                 dot={false}
@@ -145,7 +152,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
       >
         <div className="mb-3">
           <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold" style={{ color: "var(--ds-text)" }}>
-            <Activity className="h-4 w-4 text-violet-400" />
+            <Activity className="h-4 w-4" style={{ color: peach }} />
             <span>{t("rop_hdr")}</span>
           </h3>
           <p className="mt-0.5 text-xs" style={{ color: "var(--ds-text-muted)" }}>
@@ -178,7 +185,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
                 type="monotone"
                 dataKey="rop_m_h"
                 name={t("rop_leg_act")}
-                stroke="#7C3AED"
+                stroke={peach}
                 strokeWidth={1.8}
                 dot={false}
                 isAnimationActive={false}
@@ -187,7 +194,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
                 type="monotone"
                 dataKey="rop_expected_m_h"
                 name={t("torque_leg_exp")}
-                stroke="#EA580C"
+                stroke={yellow}
                 strokeWidth={1.6}
                 strokeDasharray="5 4"
                 dot={false}
@@ -205,7 +212,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
       >
         <div className="mb-3">
           <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold" style={{ color: "var(--ds-text)" }}>
-            <Zap className="h-4 w-4 text-teal-400" />
+            <Zap className="h-4 w-4" style={{ color: lime }} />
             <span>{t("mse_hdr")}</span>
           </h3>
           <p className="mt-0.5 text-xs" style={{ color: "var(--ds-text-muted)" }}>
@@ -217,8 +224,8 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
             <ComposedChart data={chartData} margin={{ top: 8, right: 16, left: 4, bottom: 8 }}>
               <defs>
                 <linearGradient id="mseAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0F766E" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#0F766E" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor={lime} stopOpacity={isLight ? 0.25 : 0.34} />
+                  <stop offset="95%" stopColor={lime} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="var(--ds-chart-grid)" strokeDasharray="3 3" />
@@ -247,7 +254,7 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
                 type="monotone"
                 dataKey="mse_pos"
                 name={t("mse_leg")}
-                stroke="#0F766E"
+                stroke={lime}
                 strokeWidth={1.8}
                 fill="url(#mseAreaGrad)"
                 dot={false}
@@ -258,8 +265,8 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
                 dataKey="mse_anom_pos"
                 name={t("anom_leg")}
                 stroke="transparent"
-                dot={{ r: 4, fill: "#DC2626", stroke: "#FCA5A5", strokeWidth: 1 }}
-                activeDot={{ r: 6, fill: "#DC2626" }}
+                dot={{ r: 4, fill: coral, stroke: "#FFFFFF", strokeWidth: 0.8 }}
+                activeDot={{ r: 6, fill: coral }}
                 connectNulls={false}
                 isAnimationActive={false}
               />
@@ -271,7 +278,20 @@ export function TelemetryCharts({ points, t, maxPoints = 900 }: TelemetryChartsP
   );
 }
 
-export function DepthLogCharts({ points, t }: { points: TelemetryPoint[]; t: (key: string) => string }) {
+export function DepthLogCharts({
+  points,
+  theme = "dark",
+  t,
+}: {
+  points: TelemetryPoint[];
+  theme?: ThemeMode;
+  t: (key: string) => string;
+}) {
+  const isLight = theme === "light";
+  const lime = isLight ? "#16A34A" : "#9DE47C";
+  const peach = isLight ? "#EA580C" : "#F4BFA8";
+  const coral = isLight ? "#E11D48" : "#F77A7E";
+
   const { normalPts, anomPts } = useMemo(() => {
     const drill = points.filter(
       (p) => p.operational_state === "drilling" && p.hole_depth_m !== null && Number.isFinite(p.hole_depth_m)
@@ -307,7 +327,7 @@ export function DepthLogCharts({ points, t }: { points: TelemetryPoint[]; t: (ke
       >
         <div className="mb-3">
           <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold" style={{ color: "var(--ds-text)" }}>
-            <Ruler className="h-4 w-4 text-violet-400" />
+            <Ruler className="h-4 w-4" style={{ color: peach }} />
             <span>{t("depth_rop_hdr")}</span>
           </h3>
           <p className="mt-0.5 text-xs" style={{ color: "var(--ds-text-muted)" }}>
@@ -349,7 +369,7 @@ export function DepthLogCharts({ points, t }: { points: TelemetryPoint[]; t: (ke
               <ZAxis range={[22, 22]} />
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-              <Scatter name={t("rop_leg_act")} data={normalPts} fill="#7C3AED" fillOpacity={0.65} isAnimationActive={false} />
+              <Scatter name={t("rop_leg_act")} data={normalPts} fill={peach} fillOpacity={0.72} isAnimationActive={false} />
             </ScatterChart>
           </ResponsiveContainer>
         </div>
@@ -362,7 +382,7 @@ export function DepthLogCharts({ points, t }: { points: TelemetryPoint[]; t: (ke
       >
         <div className="mb-3">
           <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold" style={{ color: "var(--ds-text)" }}>
-            <Zap className="h-4 w-4 text-teal-400" />
+            <Zap className="h-4 w-4" style={{ color: lime }} />
             <span>{t("depth_mse_hdr")}</span>
           </h3>
           <p className="mt-0.5 text-xs" style={{ color: "var(--ds-text-muted)" }}>
@@ -407,12 +427,12 @@ export function DepthLogCharts({ points, t }: { points: TelemetryPoint[]; t: (ke
               <ZAxis range={[22, 42]} />
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-              <Scatter name={t("depth_norm_leg")} data={normalPts} fill="#0F766E" fillOpacity={0.6} isAnimationActive={false} />
+              <Scatter name={t("depth_norm_leg")} data={normalPts} fill={lime} fillOpacity={0.68} isAnimationActive={false} />
               {anomPts.length > 0 && (
                 <Scatter
                   name={t("anom_leg")}
                   data={anomPts}
-                  fill="#DC2626"
+                  fill={coral}
                   shape="diamond"
                   isAnimationActive={false}
                 />
