@@ -26,6 +26,20 @@ export async function fetchTranslations(lang: LanguageCode): Promise<Translation
   return res.json();
 }
 
+async function extractErrorDetail(res: Response): Promise<string> {
+  const raw = await res.text().catch(() => "");
+  if (!raw) return res.statusText;
+  try {
+    const parsed = JSON.parse(raw) as { detail?: unknown };
+    if (typeof parsed.detail === "string" && parsed.detail.trim().length > 0) {
+      return parsed.detail;
+    }
+  } catch {
+    // Plain text error body
+  }
+  return raw;
+}
+
 export async function fetchAnalyze(params: AnalyzeParams): Promise<AnalyzeResponse> {
   const qs = new URLSearchParams({
     model_key: params.modelKey,
@@ -39,8 +53,8 @@ export async function fetchAnalyze(params: AnalyzeParams): Promise<AnalyzeRespon
     cache: "no-store",
   });
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Analysis request failed (${res.status}): ${detail || res.statusText}`);
+    const detail = await extractErrorDetail(res);
+    throw new Error(`Analysis request failed (${res.status}): ${detail}`);
   }
   return res.json();
 }
@@ -68,8 +82,8 @@ export async function analyzeCsv(
     body: form,
   });
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`CSV upload failed (${res.status}): ${detail || res.statusText}`);
+    const detail = await extractErrorDetail(res);
+    throw new Error(`CSV upload failed (${res.status}): ${detail}`);
   }
   return res.json();
 }

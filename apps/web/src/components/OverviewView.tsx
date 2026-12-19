@@ -26,7 +26,7 @@ function formatCompact(n: number): string {
   if (!Number.isFinite(n)) return "0";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
-  return n.toLocaleString();
+  return n.toLocaleString("en-US");
 }
 
 /** UI Fry-style Concentric Radial Gauge (4 open rounded-cap arcs with endpoint dots) */
@@ -167,7 +167,7 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
       {
         label: t("kpi_samples"),
         value: formatCompact(Number(m.n_rows ?? 0)),
-        rawValue: Number(m.n_rows ?? 0).toLocaleString(),
+        rawValue: Number(m.n_rows ?? 0).toLocaleString("en-US"),
         delta: data.model_key.toUpperCase(),
         positive: true,
         sub: formatTemplate(t("kpi_mode_sub"), { mode: data.model_key.toUpperCase() }),
@@ -176,8 +176,8 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
       },
       {
         label: t("kpi_alerts"),
-        value: Number(m.n_alerts ?? 0).toLocaleString(),
-        rawValue: Number(m.n_alerts ?? 0).toLocaleString(),
+        value: Number(m.n_alerts ?? 0).toLocaleString("en-US"),
+        rawValue: Number(m.n_alerts ?? 0).toLocaleString("en-US"),
         delta: `${alertRate.toFixed(1)}%`,
         positive: alertRate <= 5.5,
         sub: formatTemplate(t("kpi_rate_sub"), { pct: alertRate.toFixed(2) }),
@@ -186,8 +186,8 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
       },
       {
         label: t("kpi_drill_alerts"),
-        value: Number(m.drilling_alerts ?? 0).toLocaleString(),
-        rawValue: Number(m.drilling_alerts ?? 0).toLocaleString(),
+        value: Number(m.drilling_alerts ?? 0).toLocaleString("en-US"),
+        rawValue: Number(m.drilling_alerts ?? 0).toLocaleString("en-US"),
         delta: `${drillRate.toFixed(1)}%`,
         positive: drillRate <= 5.5,
         sub: formatTemplate(t("kpi_drill_sub"), { pct: drillRate.toFixed(2) }),
@@ -196,8 +196,8 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
       },
       {
         label: t("kpi_events"),
-        value: Number(m.n_events ?? 0).toLocaleString(),
-        rawValue: Number(m.n_events ?? 0).toLocaleString(),
+        value: Number(m.n_events ?? 0).toLocaleString("en-US"),
+        rawValue: Number(m.n_events ?? 0).toLocaleString("en-US"),
         delta: `${Number(m.median_event_dur_sec ?? 0).toFixed(0)}s`,
         positive: true,
         sub: formatTemplate(t("kpi_dur_sub"), { dur: Number(m.median_event_dur_sec ?? 0).toFixed(0) }),
@@ -513,7 +513,7 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
                 {t("replay_score")}
               </h3>
               <span className="text-[11px] font-mono font-semibold" style={{ color: "var(--ds-accent)" }}>
-                {t("kpi_alerts")}: {Number(m.n_alerts ?? 0).toLocaleString()}
+                {t("kpi_alerts")}: {Number(m.n_alerts ?? 0).toLocaleString("en-US")}
               </span>
             </div>
 
@@ -605,7 +605,7 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
                       </span>
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono">{row.sample_count.toLocaleString()}</td>
+                  <td className="py-2.5 px-3 text-right font-mono">{row.sample_count.toLocaleString("en-US")}</td>
                   <td className="py-2.5 px-3 text-right font-mono">{row.duration_sec.toFixed(0)}</td>
                   <td className="py-2.5 px-3 min-w-[140px]">
                     <div className="flex items-center gap-2">

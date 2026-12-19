@@ -122,3 +122,41 @@ def test_frozen_sensor_and_spike_watchdog_with_audit_log() -> None:
     assert log["spike_rows"] >= 1
     assert bool(cleaned.loc[21, "frozen_sensor_flag"]) is True
     assert bool(cleaned.loc[26, "sensor_spike_flag"]) is True
+
+
+def test_load_azerbaijan_metric_csv_si_accuracy() -> None:
+    """Verify simulated 2026 South Caspian metric CSV (AZ headers, BOM) converts to exact SI.
+
+    Note: Fixture contains synthetic Caspian-profile test data, NOT real SOCAR/BP telemetry.
+    """
+    fixture = Path(__file__).parent / "fixtures" / "azerbaijan_caspian_metric_test_2026.csv"
+    loaded = load_drillsense_csv(fixture, normalize_si=True)
+    assert len(loaded) == 600
+    assert 3845.0 <= float(loaded["hole_depth_m"].min()) <= 3855.0
+    assert 3860.0 <= float(loaded["hole_depth_m"].max()) <= 3890.0
+    drill_rows = loaded[loaded["rop_m_s"] > 1e-3]
+    assert 100_000.0 <= float(drill_rows["wob_n"].median()) <= 170_000.0
+    assert 12_000.0 <= float(drill_rows["torque_nm"].median()) <= 26_000.0
+    assert 18e6 <= float(drill_rows["spp_pa"].median()) <= 27e6
+    assert np.isclose(float(loaded["bit_diameter_m"].iloc[0]), 0.2159, atol=1e-4)
+    assert str(loaded["timestamp"].iloc[0]).startswith("2026-12-19")
+
+
+def test_load_cis_semicolon_bom_comma_decimal_csv(tmp_path: Path) -> None:
+    """Verify UTF-8 BOM, semicolon delimiter, comma decimals, and Russian/t/bar headers."""
+    csv_file = tmp_path / "cis_export.csv"
+    content = (
+        "Дата/Время;Глубина (м);Глубина долота (м);Нагрузка на долото (т);"
+        "Обороты ротора (об/мин);Крутящий момент (кН·м);Скорость проходки (м/ч);Давление (бар)\n"
+        "2026-12-19 07:00:00+00:00;3850,5;3850,5;12,0;115,0;18,5;14,4;225,0\n"
+        "2026-12-19 07:00:10+00:00;3850,6;3850,6;12,5;116,0;19,0;14,8;226,5\n"
+    )
+    csv_file.write_text(content, encoding="utf-8-sig")
+
+    loaded = load_drillsense_csv(csv_file, normalize_si=True)
+    assert len(loaded) == 2
+    assert np.isclose(float(loaded.loc[0, "hole_depth_m"]), 3850.5, atol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "wob_n"]), 12.0 * 9806.65, rtol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "torque_nm"]), 18_500.0, atol=1e-2)
+    assert np.isclose(float(loaded.loc[0, "rop_m_s"]), 14.4 / 3600.0, rtol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "spp_pa"]), 22.5e6, rtol=1e-4)

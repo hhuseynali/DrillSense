@@ -71,7 +71,7 @@ function DataTableCard({
                         ? String(val)
                         : typeof val === "number"
                           ? Number.isInteger(val)
-                            ? val.toLocaleString()
+                            ? val.toLocaleString("en-US")
                             : val.toFixed(4).replace(/\.?0+$/, "")
                           : String(val);
                   return (
@@ -98,7 +98,7 @@ export function ExperimentsView({ data, experiments, t }: ExperimentsViewProps) 
     experiments?.week2_synthetic_robustness ?? experiments?.synthetic_robustness ?? [];
 
   const a = data.audit;
-  const auditMeta = `${a.n_rows.toLocaleString()} × ${a.n_cols}  |  RAM: ${a.memory_mb.toFixed(2)} MB  |  UTC: ${String(
+  const auditMeta = `${a.n_rows.toLocaleString("en-US")} × ${a.n_cols}  |  RAM: ${a.memory_mb.toFixed(2)} MB  |  UTC: ${String(
     a.is_monotonic_time
   )}  |  Dup: ${a.duplicate_timestamps}  |  dt: ${a.median_dt_sec ?? "—"} s  |  Gaps (> 60 s): ${a.gaps_over_60s}`;
 

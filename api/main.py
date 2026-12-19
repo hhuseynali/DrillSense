@@ -101,7 +101,7 @@ def _df_to_clean_records(df: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def _build_synthetic_demo_df() -> pd.DataFrame:
-    ts = pd.date_range("2023-07-01 00:00:00", periods=300, freq="10s", tz="UTC")
+    ts = pd.date_range("2026-12-01 00:00:00", periods=300, freq="10s", tz="UTC")
     rng = np.random.default_rng(42)
     wob = rng.normal(120_000.0, 4_000.0, size=300)
     rpm = rng.normal(110.0, 3.0, size=300)
@@ -420,14 +420,20 @@ async def analyze_csv(
         )
 
     well_name = Path(file.filename).stem if file.filename else "Uploaded Pason CSV"
-    bundle = run_drillsense_pipeline(
-        df_si=df_si,
-        model_key=m_key,
-        target_val_alert_rate=v_rate,
-        min_consecutive=m_cons,
-        eval_partition=e_part,
-        lang=resolved_lang,
-    )
+    try:
+        bundle = run_drillsense_pipeline(
+            df_si=df_si,
+            model_key=m_key,
+            target_val_alert_rate=v_rate,
+            min_consecutive=m_cons,
+            eval_partition=e_part,
+            lang=resolved_lang,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"CSV is missing required telemetry channels or could not be analyzed: {exc}",
+        ) from exc
     return _serialize_bundle(
         bundle,
         source_key="src_uploaded",

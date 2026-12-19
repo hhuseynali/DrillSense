@@ -219,3 +219,54 @@ def test_experiments_endpoint() -> None:
     assert len(data["week2_experiment_comparison"]) > 0
     assert len(data["week2_pre_td_active_drilling_comparison"]) > 0
     assert len(data["week2_synthetic_robustness"]) > 0
+
+
+def test_analyze_csv_azerbaijan_metric_fixture_end_to_end() -> None:
+    """Upload simulated 2026 South Caspian metric CSV (AZ headers) to /api/analyze/csv.
+
+    Note: Fixture is synthetic Caspian-profile test data, NOT real SOCAR/BP telemetry.
+    """
+    from pathlib import Path
+
+    fixture = Path(__file__).parent / "fixtures" / "azerbaijan_caspian_metric_test_2026.csv"
+    csv_bytes = fixture.read_bytes()
+
+    resp = client.post(
+        "/api/analyze/csv",
+        files={"file": ("azerbaijan_caspian_metric_test_2026.csv", csv_bytes, "text/csv")},
+        data={
+            "bit_diam_in": "8.5",
+            "model_key": "exp_c",
+            "val_alert_rate": "0.05",
+            "min_consecutive": "3",
+            "eval_partition": "val_and_test",
+            "lang": "az",
+            "max_points": "300",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    _assert_strict_json(data)
+
+    assert data["source_key"] == "src_uploaded"
+    assert data["well_name"] == "azerbaijan_caspian_metric_test_2026"
+    assert 3840.0 <= data["max_depth_m"] <= 3900.0
+    assert data["drill_median_mse_mpa"] is not None and data["drill_median_mse_mpa"] > 0.0
+    assert data["metrics"]["n_alerts"] > 0
+    assert len(data["explained_events"]) > 0
+    assert str(data["telemetry"]["timestamp"][0]).startswith("2026-12-19")
+
+
+def test_analyze_csv_missing_required_channel_returns_400() -> None:
+    """CSV missing required Torque/ROP channels must return 400 instead of 500."""
+    incomplete = (
+        "Tarix/Saat,Quyu dərinliyi (m),Fırlanma (RPM)\n"
+        + "\n".join(f"2026-12-19 06:00:{i:02d}+00:00,{3850 + i * 0.1:.1f},110" for i in range(15))
+    ).encode("utf-8")
+
+    resp = client.post(
+        "/api/analyze/csv",
+        files={"file": ("incomplete.csv", incomplete, "text/csv")},
+    )
+    assert resp.status_code == 400, resp.text
+    assert "missing required" in resp.json()["detail"].lower()

@@ -101,7 +101,7 @@ export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: Ale
           }}
         >
           <Download className="h-4 w-4" style={{ color: "var(--ds-accent)" }} />
-          <span>{formatTemplate(t("dl_rows"), { n: flaggedCount.toLocaleString() })}</span>
+          <span>{formatTemplate(t("dl_rows"), { n: flaggedCount.toLocaleString("en-US") })}</span>
         </button>
 
         <button
@@ -116,7 +116,7 @@ export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: Ale
           }}
         >
           <Download className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />
-          <span>{formatTemplate(t("dl_events"), { n: events.length.toLocaleString() })}</span>
+          <span>{formatTemplate(t("dl_events"), { n: events.length.toLocaleString("en-US") })}</span>
         </button>
       </div>
 
@@ -194,7 +194,7 @@ export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: Ale
                         {evt.event_id}
                       </td>
                       <td className="py-2.5 px-4">{stateLabels[String(evt.operational_state)] ?? evt.operational_state}</td>
-                      <td className="py-2.5 px-4 text-right font-mono">{Number(evt.n_samples).toLocaleString()}</td>
+                      <td className="py-2.5 px-4 text-right font-mono">{Number(evt.n_samples).toLocaleString("en-US")}</td>
                       <td className="py-2.5 px-4 text-right font-mono">{Number(evt.duration_sec).toFixed(0)} s</td>
                       <td className="py-2.5 px-4 text-right font-mono">{Number(evt.peak_score).toFixed(4)}</td>
                       <td className="py-2.5 px-4 max-w-xs">{evt.evidence}</td>

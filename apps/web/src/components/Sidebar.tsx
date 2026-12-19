@@ -379,7 +379,7 @@ export function Sidebar(props: SidebarProps) {
             {isCustomCsv
               ? formatTemplate(t("sb_well_meta_custom_2"), {
                   dt: dtDisplay,
-                  rows: nRows.toLocaleString(),
+                  rows: nRows.toLocaleString("en-US"),
                 })
               : t("sb_well_meta_2").replace(/\*\*/g, "")}
           </p>

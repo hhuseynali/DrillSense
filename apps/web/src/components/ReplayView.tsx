@@ -265,7 +265,7 @@ export function ReplayView({ points, stateLabels, t }: ReplayViewProps) {
           <div className="flex justify-between text-xs">
             <span style={{ color: "var(--ds-text-muted)" }}>{t("replay_pos")}</span>
             <span className="font-mono font-semibold">
-              {clampedCursor.toLocaleString()} / {nTotal.toLocaleString()}
+              {clampedCursor.toLocaleString("en-US")} / {nTotal.toLocaleString("en-US")}
             </span>
           </div>
           <input
@@ -361,7 +361,7 @@ export function ReplayView({ points, stateLabels, t }: ReplayViewProps) {
       {/* Sliding window charts */}
       <div className="space-y-2">
         <p className="text-xs font-mono" style={{ color: "var(--ds-text-muted)" }}>
-          {formatTemplate(t("replay_win_cap"), { s: startIdx.toLocaleString(), e: clampedCursor.toLocaleString() })}
+          {formatTemplate(t("replay_win_cap"), { s: startIdx.toLocaleString("en-US"), e: clampedCursor.toLocaleString("en-US") })}
         </p>
         <TelemetryCharts points={winPoints} t={t} maxPoints={600} />
       </div>

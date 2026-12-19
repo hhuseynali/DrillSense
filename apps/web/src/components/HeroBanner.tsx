@@ -76,7 +76,7 @@ export function HeroBanner({
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <SemanticBadge tone="blue" icon={<Database className="h-3.5 w-3.5" />}>
-            {sourceLabel} ({nRows.toLocaleString()})
+            {sourceLabel} ({nRows.toLocaleString("en-US")})
           </SemanticBadge>
           <SemanticBadge tone="green" icon={<Cpu className="h-3.5 w-3.5" />}>
             {modelLabel}
@@ -110,7 +110,7 @@ export function HeroBanner({
             {maxDepthLbl}
           </p>
           <p className="mt-0.5 text-lg font-extrabold tracking-tight font-mono" style={{ color: "var(--ds-text)" }}>
-            {maxDepthM.toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} m
+            {maxDepthM.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} m
           </p>
         </div>
 
