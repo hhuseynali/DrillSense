@@ -3,6 +3,23 @@ export type ThemeMode = "dark" | "light";
 export type ModelKey = "exp_c" | "exp_d1" | "exp_d0" | "exp_a";
 export type EvalPartition = "val_and_test" | "test_only";
 export type NavView = "overview" | "replay" | "alerts" | "experiments";
+export type WellProfileKey = "standard" | "caspian_offshore" | "onshore_az";
+
+export interface ColumnMappingItem {
+  raw_column: string;
+  matched_field: string;
+  target_si: string;
+  source_unit: string;
+}
+
+export interface IngestionMetadata {
+  file_format: string;
+  well_name_from_file: string | null;
+  delimiter: string | null;
+  decimal: string;
+  detected_columns: ColumnMappingItem[];
+  unmapped_columns: string[];
+}
 
 export interface TranslationsResponse {
   lang: LanguageCode;
@@ -87,6 +104,8 @@ export interface TelemetryData {
 export interface AnalyzeResponse {
   source_key: string;
   well_name: string;
+  profile_key?: WellProfileKey;
+  ingestion?: IngestionMetadata;
   max_depth_m: number;
   drill_median_mse_mpa: number | null;
   model_key: ModelKey;

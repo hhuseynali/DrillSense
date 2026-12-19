@@ -30,7 +30,11 @@ from src.data_processing import (
 from src.evaluation import compute_unsupervised_eval_metrics
 from src.explainability import compute_state_reference_stats, explain_anomaly_events
 from src.i18n import MODEL_LABELS_BY_LANG
-from src.operational_states import classify_operational_states, summarize_operational_states
+from src.operational_states import (
+    OperationalStateThresholds,
+    classify_operational_states,
+    summarize_operational_states,
+)
 from src.physics import PhysicsResidualModel, engineer_physics_features
 
 RAW_FEATURES: list[str] = [
@@ -64,6 +68,20 @@ MODEL_LABELS_AZ: dict[str, str] = {
     "exp_d1": "Exp D1 — Vəziyyətə uyğun + Fizika + LOF",
     "exp_d0": "Exp D0 — Vəziyyətə uyğun + Fizika + Robust MAD",
     "exp_a": "Exp A — Xam parametrlər + Isolation Forest",
+}
+
+DRILLING_PROFILES: dict[str, OperationalStateThresholds] = {
+    "standard": OperationalStateThresholds(),
+    "caspian_offshore": OperationalStateThresholds(
+        min_wob_n=15_000.0,
+        min_spp_pa=3.0e6,
+        on_bottom_tol_m=2.0,
+    ),
+    "onshore_az": OperationalStateThresholds(
+        min_wob_n=10_000.0,
+        min_spp_pa=1.5e6,
+        on_bottom_tol_m=1.5,
+    ),
 }
 
 
@@ -118,6 +136,7 @@ def run_drillsense_pipeline(
     max_lof_fit_samples: int = 15_000,
     eval_partition: str = "val_and_test",
     lang: str = "en",
+    profile_key: str = "standard",
 ) -> PipelineBundle:
     """Run cleaning, rig-state classification, physics features, ML scoring, and explainability.
 
@@ -136,19 +155,27 @@ def run_drillsense_pipeline(
     eval_partition:
         `'val_and_test'` (default, unseen 30% holding both active drilling and post-TD)
         or `'test_only'` (final 15%) or `'full'` (all rows, still fitted strictly on Train).
+    profile_key:
+        Operational threshold profile (`'standard'`, `'caspian_offshore'`, `'onshore_az'`).
     """
     if model_key not in MODEL_LABELS:
         raise ValueError(f"Unsupported model_key '{model_key}'. Choose from {list(MODEL_LABELS)}.")
+    if profile_key not in DRILLING_PROFILES:
+        raise ValueError(
+            f"Unsupported profile_key '{profile_key}'. Choose from {list(DRILLING_PROFILES)}."
+        )
 
+    thresholds = DRILLING_PROFILES[profile_key]
     work = df_si.copy()
     if "dt_sec" not in work.columns:
         work = clean_drilling_timeseries(work, max_interp_gap_sec=30.0)
     if "frozen_sensor_flag" not in work.columns or "sensor_spike_flag" not in work.columns:
         work = detect_frozen_sensors_and_spikes(work)
     work["sensor_qa_flag"] = work["frozen_sensor_flag"].astype(bool) | work["sensor_spike_flag"].astype(bool)
-    if "operational_state" not in work.columns:
-        work = classify_operational_states(work)
-    if "mse_surface_proxy_mpa" not in work.columns:
+    recompute_state = "operational_state" not in work.columns or profile_key != "standard"
+    if recompute_state:
+        work = classify_operational_states(work, thresholds=thresholds)
+    if "mse_surface_proxy_mpa" not in work.columns or recompute_state:
         work = engineer_physics_features(work, rolling_window=18)
 
     audit = run_data_audit(work)
@@ -156,7 +183,7 @@ def run_drillsense_pipeline(
 
     train_df, val_df, test_df = chronological_split(work, train_frac=0.70, val_frac=0.15)
 
-    if "torque_residual_nm" not in work.columns or "rop_residual_m_s" not in work.columns:
+    if "torque_residual_nm" not in work.columns or "rop_residual_m_s" not in work.columns or recompute_state:
         phys = PhysicsResidualModel().fit(train_df)
         train_df = phys.transform(train_df)
         val_df = phys.transform(val_df)

@@ -27,8 +27,9 @@ from src.i18n import (
     SUPPORTED_LANGUAGES,
     UI_STRINGS,
 )
-from src.data_processing import load_drillsense_csv
+from src.data_processing import load_drillsense_file_with_metadata
 from src.pipeline.workflow import (
+    DRILLING_PROFILES,
     MODEL_LABELS,
     PipelineBundle,
     load_enriched_or_csv,
@@ -203,11 +204,47 @@ def _downsample_telemetry(scored_df: pd.DataFrame, max_points: int) -> dict[str,
     }
 
 
+def _default_ingestion_meta(source_key: str, scored_df: pd.DataFrame) -> dict[str, Any]:
+    si_cols = [
+        ("timestamp", "timestamp", "UTC"),
+        ("hole_depth_m", "hole_depth_m", "m"),
+        ("bit_depth_m", "bit_depth_m", "m"),
+        ("wob_n", "wob_n", "N"),
+        ("rpm_rev_min", "rpm_rev_min", "rev/min"),
+        ("torque_nm", "torque_nm", "N·m"),
+        ("rop_m_s", "rop_m_s", "m/s"),
+        ("spp_pa", "spp_pa", "Pa"),
+        ("hook_load_n", "hook_load_n", "N"),
+        ("flow_in_m3_s", "flow_in_m3_s", "m³/s"),
+        ("bit_diameter_m", "bit_diameter_m", "m"),
+    ]
+    detected = [
+        {
+            "raw_column": col,
+            "matched_field": col,
+            "target_si": target,
+            "source_unit": unit,
+        }
+        for col, target, unit in si_cols
+        if col in scored_df.columns
+    ]
+    return {
+        "file_format": "synthetic" if source_key == "src_demo" else "parquet",
+        "well_name_from_file": None,
+        "delimiter": None,
+        "decimal": ".",
+        "detected_columns": detected,
+        "unmapped_columns": [],
+    }
+
+
 def _serialize_bundle(
     bundle: PipelineBundle,
     source_key: str,
     well_name: str,
     max_points: int,
+    profile_key: str = "standard",
+    ingestion_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     scored = bundle.scored_df
     max_depth_m: float | None = None
@@ -252,6 +289,8 @@ def _serialize_bundle(
     payload = {
         "source_key": source_key,
         "well_name": well_name,
+        "profile_key": profile_key,
+        "ingestion": ingestion_meta or _default_ingestion_meta(source_key, scored),
         "max_depth_m": max_depth_m,
         "drill_median_mse_mpa": drill_median_mse_mpa,
         "model_key": bundle.model_key,
@@ -272,7 +311,8 @@ def _validate_pipeline_params(
     val_alert_rate: float,
     min_consecutive: int,
     eval_partition: str,
-) -> tuple[str, float, int, str]:
+    profile_key: str = "standard",
+) -> tuple[str, float, int, str, str]:
     if model_key not in MODEL_LABELS:
         raise HTTPException(
             status_code=400,
@@ -287,10 +327,15 @@ def _validate_pipeline_params(
             status_code=400,
             detail="eval_partition must be one of 'val_and_test', 'test_only', 'full'.",
         )
-    return model_key, float(val_alert_rate), int(min_consecutive), eval_partition
+    if profile_key not in DRILLING_PROFILES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported profile_key '{profile_key}'. Choose from {list(DRILLING_PROFILES)}.",
+        )
+    return model_key, float(val_alert_rate), int(min_consecutive), eval_partition, profile_key
 
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=24)
 def _run_default_analysis_cached(
     model_key: str,
     val_alert_rate: float,
@@ -298,6 +343,7 @@ def _run_default_analysis_cached(
     eval_partition: str,
     lang: str,
     max_points: int,
+    profile_key: str = "standard",
 ) -> dict[str, Any]:
     df_si, source_key, well_name = _load_default_dataset()
     bundle = run_drillsense_pipeline(
@@ -307,8 +353,15 @@ def _run_default_analysis_cached(
         min_consecutive=min_consecutive,
         eval_partition=eval_partition,
         lang=lang,
+        profile_key=profile_key,
     )
-    return _serialize_bundle(bundle, source_key=source_key, well_name=well_name, max_points=max_points)
+    return _serialize_bundle(
+        bundle,
+        source_key=source_key,
+        well_name=well_name,
+        max_points=max_points,
+        profile_key=profile_key,
+    )
 
 
 @app.get("/api/health")
@@ -337,17 +390,19 @@ def analyze_default(
     eval_partition: str = Query("val_and_test"),
     lang: str = Query("az"),
     max_points: int = Query(1200, ge=10, le=10000),
+    profile_key: str = Query("standard"),
 ) -> dict[str, Any]:
-    m_key, v_rate, m_cons, e_part = _validate_pipeline_params(
-        model_key, val_alert_rate, min_consecutive, eval_partition
+    m_key, v_rate, m_cons, e_part, p_key = _validate_pipeline_params(
+        model_key, val_alert_rate, min_consecutive, eval_partition, profile_key
     )
     norm_lang = _normalize_lang(lang)
     return _run_default_analysis_cached(
-        m_key, round(v_rate, 6), m_cons, e_part, norm_lang, int(max_points)
+        m_key, round(v_rate, 6), m_cons, e_part, norm_lang, int(max_points), p_key
     )
 
 
 @app.post("/api/analyze/csv")
+@app.post("/api/analyze/upload")
 async def analyze_csv(
     request: Request,
     file: UploadFile = File(...),
@@ -358,6 +413,7 @@ async def analyze_csv(
     eval_partition: str | None = Form(None),
     lang: str | None = Form(None),
     max_points: int | None = Form(None),
+    profile_key: str | None = Form(None),
 ) -> dict[str, Any]:
     qp = request.query_params
     resolved_bit_diam = float(
@@ -385,27 +441,40 @@ async def analyze_csv(
             int(max_points if max_points is not None else qp.get("max_points", 1200)),
         ),
     )
-
-    m_key, v_rate, m_cons, e_part = _validate_pipeline_params(
-        resolved_model_key, resolved_val_rate, resolved_min_cons, resolved_eval_part
+    resolved_profile_key = str(
+        profile_key if profile_key is not None else qp.get("profile_key", "standard")
     )
 
-    csv_bytes = await file.read()
-    if not csv_bytes or len(csv_bytes.strip()) == 0:
-        raise HTTPException(status_code=400, detail="Uploaded CSV file is empty.")
+    m_key, v_rate, m_cons, e_part, p_key = _validate_pipeline_params(
+        resolved_model_key,
+        resolved_val_rate,
+        resolved_min_cons,
+        resolved_eval_part,
+        resolved_profile_key,
+    )
+
+    file_bytes = await file.read()
+    if not file_bytes or len(file_bytes.strip()) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    orig_name = file.filename or "uploaded_well.csv"
+    suffix = Path(orig_name).suffix.lower()
+    if suffix not in {".csv", ".xlsx", ".las"}:
+        suffix = ".csv"
 
     tmp_path: str | None = None
     try:
-        with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
-            tmp.write(csv_bytes)
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp.write(file_bytes)
             tmp_path = tmp.name
-        df_si = load_drillsense_csv(
+        df_si, ingestion_meta = load_drillsense_file_with_metadata(
             tmp_path,
+            filename=orig_name,
             normalize_si=True,
             default_bit_diameter_in=resolved_bit_diam,
         )
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Failed to parse uploaded CSV: {exc}") from exc
+        raise HTTPException(status_code=400, detail=f"Failed to parse uploaded file: {exc}") from exc
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:
@@ -416,10 +485,14 @@ async def analyze_csv(
     if len(df_si) < 10:
         raise HTTPException(
             status_code=400,
-            detail="Uploaded CSV must contain at least 10 valid telemetry rows.",
+            detail="Uploaded file must contain at least 10 valid telemetry rows.",
         )
 
-    well_name = Path(file.filename).stem if file.filename else "Uploaded Pason CSV"
+    well_name = (
+        str(ingestion_meta["well_name_from_file"])
+        if ingestion_meta.get("well_name_from_file")
+        else (Path(orig_name).stem or "Uploaded Well File")
+    )
     try:
         bundle = run_drillsense_pipeline(
             df_si=df_si,
@@ -428,17 +501,20 @@ async def analyze_csv(
             min_consecutive=m_cons,
             eval_partition=e_part,
             lang=resolved_lang,
+            profile_key=p_key,
         )
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
-            detail=f"CSV is missing required telemetry channels or could not be analyzed: {exc}",
+            detail=f"File is missing required telemetry channels or could not be analyzed: {exc}",
         ) from exc
     return _serialize_bundle(
         bundle,
         source_key="src_uploaded",
         well_name=well_name,
         max_points=resolved_max_points,
+        profile_key=p_key,
+        ingestion_meta=ingestion_meta,
     )
 
 
@@ -449,13 +525,14 @@ def export_flagged_csv(
     min_consecutive: int = Query(3),
     eval_partition: str = Query("val_and_test"),
     lang: str = Query("az"),
+    profile_key: str = Query("standard"),
 ) -> Response:
-    m_key, v_rate, m_cons, e_part = _validate_pipeline_params(
-        model_key, val_alert_rate, min_consecutive, eval_partition
+    m_key, v_rate, m_cons, e_part, p_key = _validate_pipeline_params(
+        model_key, val_alert_rate, min_consecutive, eval_partition, profile_key
     )
     norm_lang = _normalize_lang(lang)
     result = _run_default_analysis_cached(
-        m_key, round(v_rate, 6), m_cons, e_part, norm_lang, 1200
+        m_key, round(v_rate, 6), m_cons, e_part, norm_lang, 1200, p_key
     )
     return Response(
         content=result["flagged_rows_csv"],
@@ -471,13 +548,14 @@ def export_events_csv(
     min_consecutive: int = Query(3),
     eval_partition: str = Query("val_and_test"),
     lang: str = Query("az"),
+    profile_key: str = Query("standard"),
 ) -> Response:
-    m_key, v_rate, m_cons, e_part = _validate_pipeline_params(
-        model_key, val_alert_rate, min_consecutive, eval_partition
+    m_key, v_rate, m_cons, e_part, p_key = _validate_pipeline_params(
+        model_key, val_alert_rate, min_consecutive, eval_partition, profile_key
     )
     norm_lang = _normalize_lang(lang)
     result = _run_default_analysis_cached(
-        m_key, round(v_rate, 6), m_cons, e_part, norm_lang, 1200
+        m_key, round(v_rate, 6), m_cons, e_part, norm_lang, 1200, p_key
     )
     return Response(
         content=result["explained_events_csv"],

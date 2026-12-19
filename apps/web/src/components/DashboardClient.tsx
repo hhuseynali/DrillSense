@@ -10,7 +10,7 @@ import { ReplayView } from "@/components/ReplayView";
 import { Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/TopBar";
 import { analyzeCsv, fetchAnalyze, fetchExperiments, fetchTranslations } from "@/lib/api";
-import { FALLBACK_MODEL_LABELS, FALLBACK_STATE_LABELS, FALLBACK_UI } from "@/lib/constants";
+import { FALLBACK_MODEL_LABELS, FALLBACK_STATE_LABELS, FALLBACK_UI, WELL_PROFILES } from "@/lib/constants";
 import { telemetryToPoints } from "@/lib/format";
 import type {
   AnalyzeResponse,
@@ -21,6 +21,7 @@ import type {
   NavView,
   ThemeMode,
   TranslationsResponse,
+  WellProfileKey,
 } from "@/types/drillsense";
 
 export function DashboardClient() {
@@ -31,6 +32,7 @@ export function DashboardClient() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const [navView, setNavView] = useState<NavView>("overview");
+  const [profileKey, setProfileKey] = useState<WellProfileKey>("standard");
   const [modelKey, setModelKey] = useState<ModelKey>("exp_c");
   const [evalPartition, setEvalPartition] = useState<EvalPartition>("val_and_test");
   const [valAlertRate, setValAlertRate] = useState<number>(0.05);
@@ -89,6 +91,16 @@ export function DashboardClient() {
     };
   }, []);
 
+  const handleProfileChange = useCallback((nextKey: WellProfileKey) => {
+    setProfileKey(nextKey);
+    const prof = WELL_PROFILES.find((p) => p.key === nextKey);
+    if (prof) {
+      setBitDiamIn(prof.defaultBitIn);
+      setValAlertRate(prof.defaultValRate);
+      setMinConsecutive(prof.defaultMinCons);
+    }
+  }, []);
+
   // Run analysis whenever parameters or uploaded CSV change
   const runAnalysis = useCallback(async () => {
     setLoading(true);
@@ -101,6 +113,7 @@ export function DashboardClient() {
         evalPartition,
         lang,
         maxPoints: 1200,
+        profileKey,
       };
       const result = uploadedFile
         ? await analyzeCsv(uploadedFile, bitDiamIn, params)
@@ -111,7 +124,7 @@ export function DashboardClient() {
     } finally {
       setLoading(false);
     }
-  }, [modelKey, valAlertRate, minConsecutive, evalPartition, lang, uploadedFile, bitDiamIn]);
+  }, [modelKey, valAlertRate, minConsecutive, evalPartition, lang, uploadedFile, bitDiamIn, profileKey]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -141,7 +154,9 @@ export function DashboardClient() {
   ];
 
   const sourceLabel = analysis ? t(analysis.source_key) : t("src_cloud");
-  const wellName = analysis?.well_name ?? (uploadedFile ? uploadedFile.name.replace(/\.csv$/i, "") : "Utah FORGE 16B(78)-32");
+  const wellName =
+    analysis?.well_name ??
+    (uploadedFile ? uploadedFile.name.replace(/\.(csv|xlsx|las)$/i, "") : "Utah FORGE 16B(78)-32");
   const activeModelLabel = modelLabels[modelKey] ?? analysis?.model_label ?? modelKey.toUpperCase();
 
   return (
@@ -159,8 +174,11 @@ export function DashboardClient() {
         wellName={wellName}
         isCustomCsv={Boolean(uploadedFile)}
         uploadedFileName={uploadedFile?.name ?? null}
+        fileFormat={analysis?.ingestion?.file_format ?? null}
         medianDtSec={analysis?.audit?.median_dt_sec ?? 10}
         nRows={analysis?.audit?.n_rows ?? analysis?.metrics?.n_rows ?? 0}
+        profileKey={profileKey}
+        onChangeProfileKey={handleProfileChange}
         bitDiamIn={bitDiamIn}
         onChangeBitDiamIn={setBitDiamIn}
         onUploadCsv={(file) => setUploadedFile(file)}
@@ -187,6 +205,7 @@ export function DashboardClient() {
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           themeLabel={theme === "dark" ? t("theme_light") : t("theme_dark")}
           searchQuery={searchQuery}
+          searchPlaceholder={t("search_placeholder")}
           onSearchChange={(q) => {
             setSearchQuery(q);
             if (q.trim().length > 0 && navView !== "alerts") {
@@ -274,6 +293,7 @@ export function DashboardClient() {
                   lang={lang}
                   stateLabels={stateLabels}
                   searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
                   t={t}
                 />
               )}

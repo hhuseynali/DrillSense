@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
-import { PieChart, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, GitMerge, PieChart, TrendingDown, TrendingUp } from "lucide-react";
 import { DepthLogCharts, TelemetryCharts } from "@/components/TelemetryCharts";
 import { STATE_COLORS } from "@/lib/constants";
 import { buildSparkline, formatTemplate } from "@/lib/format";
@@ -281,7 +281,7 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
         {/* LEFT COLUMN (xl:col-span-8) */}
         <div className="xl:col-span-8 space-y-5">
           {/* 4 KPI Sparkline Cards (UI Fry style) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {kpis.map((kpi, idx) => {
               const sparkData = kpi.spark.map((v, i) => ({ i, v }));
               const deltaColor = kpi.positive
@@ -310,7 +310,7 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
                     </p>
                     <div className="mt-1.5 flex items-baseline justify-between gap-1.5 flex-wrap">
                       <p
-                        className="text-[24px] leading-none font-extrabold tracking-tight font-mono"
+                        className="text-xl sm:text-[24px] leading-none font-extrabold tracking-tight font-mono"
                         style={{ color: "var(--ds-text)" }}
                       >
                         {kpi.value}
@@ -536,6 +536,59 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
           </div>
         </div>
       </div>
+
+      {/* Detected Columns & Units Mapping Preview (uploaded files) */}
+      {data.source_key === "src_uploaded" && (data.ingestion?.detected_columns?.length ?? 0) > 0 && (
+        <div
+          className="ds-theme-transition rounded-2xl border p-4 sm:p-5 space-y-3"
+          style={{ backgroundColor: "var(--ds-surface)", borderColor: "var(--ds-border)" }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold" style={{ color: "var(--ds-text)" }}>
+              <GitMerge className="h-4 w-4" style={{ color: "var(--ds-accent)" }} />
+              <span>{t("mapping_hdr")}</span>
+            </h3>
+            <div className="flex items-center gap-2 text-[11px] font-mono">
+              {data.ingestion?.file_format && (
+                <span
+                  className="rounded-full border px-2.5 py-0.5 font-bold uppercase"
+                  style={{
+                    backgroundColor: "var(--ds-accent-soft)",
+                    borderColor: "var(--ds-border-strong)",
+                    color: "var(--ds-accent)",
+                  }}
+                >
+                  {data.ingestion.file_format}
+                </span>
+              )}
+              {(data.ingestion?.unmapped_columns?.length ?? 0) > 0 && (
+                <span style={{ color: "var(--ds-text-muted)" }}>
+                  {t("mapping_unmapped")}: {data.ingestion?.unmapped_columns?.length}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {data.ingestion?.detected_columns.map((col, idx) => (
+              <span
+                key={`${col.raw_column}-${idx}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-mono"
+                style={{
+                  backgroundColor: "var(--ds-surface-2)",
+                  borderColor: "var(--ds-border)",
+                  color: "var(--ds-text)",
+                }}
+              >
+                <span className="font-semibold">{col.raw_column}</span>
+                <ArrowRight className="h-3 w-3 shrink-0" style={{ color: "var(--ds-accent)" }} />
+                <span style={{ color: "var(--ds-accent)" }}>{col.target_si}</span>
+                <span style={{ color: "var(--ds-text-muted)" }}>[{col.source_unit}]</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Inline Header Underline Tabs for Timeline vs Wellbore Depth Log (UI Fry Hotline | Balance | Total style) */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-1" style={{ borderColor: "var(--ds-border)" }}>

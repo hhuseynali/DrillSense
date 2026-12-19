@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FlaskConical, Microscope, ShieldCheck } from "lucide-react";
+import { ChevronDown, FlaskConical, GitMerge, Microscope, ShieldCheck } from "lucide-react";
 import type { AnalyzeResponse, ExperimentsResponse } from "@/types/drillsense";
 
 interface ExperimentsViewProps {
@@ -102,6 +102,13 @@ export function ExperimentsView({ data, experiments, t }: ExperimentsViewProps) 
     a.is_monotonic_time
   )}  |  Dup: ${a.duplicate_timestamps}  |  dt: ${a.median_dt_sec ?? "—"} s  |  Gaps (> 60 s): ${a.gaps_over_60s}`;
 
+  const detectedCols = (data.ingestion?.detected_columns ?? []).map((c) => ({
+    raw_column: c.raw_column,
+    matched_field: c.matched_field,
+    target_si: c.target_si,
+    source_unit: c.source_unit,
+  }));
+
   return (
     <div className="space-y-5">
       <h2 className="flex items-center gap-2 text-lg font-bold" style={{ color: "var(--ds-text)" }}>
@@ -109,19 +116,57 @@ export function ExperimentsView({ data, experiments, t }: ExperimentsViewProps) 
         <span>{t("exp_hdr")}</span>
       </h2>
 
-      <DataTableCard title={t("exp_full_hdr")} caption={t("exp_full_cap")} rows={fullComp} />
-      <DataTableCard title={t("exp_pre_hdr")} caption={t("exp_pre_cap")} rows={preTdComp} />
-      <DataTableCard
-        title={t("exp_rob_hdr")}
-        icon={<Microscope className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />}
-        rows={robComp}
-      />
+      {/* 1. Live Dataset Quality Audit FIRST */}
       <DataTableCard
         title={t("audit_hdr")}
         caption={auditMeta}
         icon={<ShieldCheck className="h-4 w-4 text-emerald-400" />}
         rows={a.column_summary ?? []}
       />
+
+      {/* 2. Detected Channel & Unit Mapping Table */}
+      <DataTableCard
+        title={t("mapping_hdr")}
+        caption={
+          data.ingestion?.file_format
+            ? `${data.ingestion.file_format.toUpperCase()} · ${detectedCols.length} mapped`
+            : undefined
+        }
+        icon={<GitMerge className="h-4 w-4" style={{ color: "var(--ds-accent)" }} />}
+        rows={detectedCols}
+      />
+
+      {/* 3. Historical Utah FORGE Benchmarks inside collapsed <details> */}
+      {(fullComp.length > 0 || preTdComp.length > 0 || robComp.length > 0) && (
+        <details
+          className="ds-theme-transition group rounded-2xl border p-4 sm:p-5"
+          style={{ backgroundColor: "var(--ds-surface)", borderColor: "var(--ds-border)" }}
+        >
+          <summary
+            className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold select-none"
+            style={{ color: "var(--ds-text)" }}
+          >
+            <span className="flex items-center gap-2">
+              <Microscope className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />
+              <span>{t("hist_bench_toggle")}</span>
+            </span>
+            <ChevronDown
+              className="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+              style={{ color: "var(--ds-text-muted)" }}
+            />
+          </summary>
+
+          <div className="mt-4 space-y-4">
+            <DataTableCard title={t("exp_full_hdr")} caption={t("exp_full_cap")} rows={fullComp} />
+            <DataTableCard title={t("exp_pre_hdr")} caption={t("exp_pre_cap")} rows={preTdComp} />
+            <DataTableCard
+              title={t("exp_rob_hdr")}
+              icon={<Microscope className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />}
+              rows={robComp}
+            />
+          </div>
+        </details>
+      )}
     </div>
   );
 }

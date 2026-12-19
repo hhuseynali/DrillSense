@@ -17,6 +17,7 @@ from src.data_processing.cleaning import (
 from src.data_processing.loader import (
     convert_csv_to_parquet,
     load_drillsense_csv,
+    load_drillsense_file_with_metadata,
     load_drillsense_parquet,
 )
 
@@ -160,3 +161,145 @@ def test_load_cis_semicolon_bom_comma_decimal_csv(tmp_path: Path) -> None:
     assert np.isclose(float(loaded.loc[0, "torque_nm"]), 18_500.0, atol=1e-2)
     assert np.isclose(float(loaded.loc[0, "rop_m_s"]), 14.4 / 3600.0, rtol=1e-4)
     assert np.isclose(float(loaded.loc[0, "spp_pa"]), 22.5e6, rtol=1e-4)
+
+
+def test_load_xlsx_metric_well_file(tmp_path: Path) -> None:
+    """Verify zero-dependency .xlsx reader with Azerbaijani metric headers and SI conversion."""
+    import zipfile
+
+    headers = [
+        "Tarix/Saat",
+        "Quyu dərinliyi (m)",
+        "Balta dərinliyi (m)",
+        "Baltaya yük (kN)",
+        "Fırlanma sürəti (RPM)",
+        "Burucu moment (kN·m)",
+        "Qazma sürəti (m/saat)",
+        "Nasos təzyiqi (MPa)",
+    ]
+    rows = [
+        ["2026-12-19 08:00:00+00:00", 3850.0, 3850.0, 120.0, 110.0, 18.0, 14.4, 22.0],
+        ["2026-12-19 08:00:10+00:00", 3850.1, 3850.1, 125.0, 112.0, 19.5, 18.0, 22.5],
+    ]
+
+    shared_strings: list[str] = []
+    ss_idx: dict[str, int] = {}
+
+    def _ss(text: str) -> int:
+        if text not in ss_idx:
+            ss_idx[text] = len(shared_strings)
+            shared_strings.append(text)
+        return ss_idx[text]
+
+    def _col_letter(idx: int) -> str:
+        return chr(ord("A") + idx)
+
+    sheet_rows_xml: list[str] = []
+    for r_idx, row in enumerate([headers, *rows], start=1):
+        cells: list[str] = []
+        for c_idx, val in enumerate(row):
+            ref = f"{_col_letter(c_idx)}{r_idx}"
+            if isinstance(val, str):
+                cells.append(f'<c r="{ref}" t="s"><v>{_ss(val)}</v></c>')
+            else:
+                cells.append(f'<c r="{ref}"><v>{val}</v></c>')
+        sheet_rows_xml.append(f'<row r="{r_idx}">{"".join(cells)}</row>')
+
+    ss_items = "".join(f"<si><t>{s}</t></si>" for s in shared_strings)
+    shared_strings_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        f'count="{len(shared_strings)}" uniqueCount="{len(shared_strings)}">{ss_items}</sst>'
+    )
+    sheet1_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<sheetData>{"".join(sheet_rows_xml)}</sheetData></worksheet>'
+    )
+    content_types_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+        "</Types>"
+    )
+    rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        "</Relationships>"
+    )
+    workbook_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    )
+    workbook_rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>'
+        "</Relationships>"
+    )
+
+    xlsx_path = tmp_path / "az_metric_well.xlsx"
+    with zipfile.ZipFile(xlsx_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types_xml)
+        zf.writestr("_rels/.rels", rels_xml)
+        zf.writestr("xl/workbook.xml", workbook_xml)
+        zf.writestr("xl/_rels/workbook.xml.rels", workbook_rels_xml)
+        zf.writestr("xl/sharedStrings.xml", shared_strings_xml)
+        zf.writestr("xl/worksheets/sheet1.xml", sheet1_xml)
+
+    loaded, meta = load_drillsense_file_with_metadata(xlsx_path, normalize_si=True)
+    assert meta["file_format"] == "xlsx"
+    assert isinstance(meta["detected_columns"], list) and len(meta["detected_columns"]) >= 7
+    assert len(loaded) == 2
+    assert np.isclose(float(loaded.loc[0, "hole_depth_m"]), 3850.0, atol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "wob_n"]), 120_000.0, atol=1e-2)
+    assert np.isclose(float(loaded.loc[0, "torque_nm"]), 18_000.0, atol=1e-2)
+    assert np.isclose(float(loaded.loc[0, "rop_m_s"]), 14.4 / 3600.0, rtol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "spp_pa"]), 22.0e6, rtol=1e-4)
+
+
+def test_load_las_well_log_file(tmp_path: Path) -> None:
+    """Verify CWLS LAS 2.0 reader extracts WELL name, converts curves to SI, and synthesizes UTC timestamps."""
+    las_content = "\n".join(
+        [
+            "~Version Information",
+            " VERS.                 2.0 : CWLS LOG ASCII STANDARD - VERSION 2.0",
+            " WRAP.                  NO : ONE LINE PER DEPTH STEP",
+            "~Well Information",
+            " NULL.            -999.25 : NULL VALUE",
+            " WELL.     CASPIAN-TEST-01 : WELL NAME",
+            "~Curve Information",
+            " DEPT.m                    : HOLE DEPTH",
+            " WOB.kN                    : WEIGHT ON BIT",
+            " RPM.RPM                   : ROTARY RPM",
+            " TORQ.kNm                  : SURFACE TORQUE",
+            " ROP.m/h                   : RATE OF PENETRATION",
+            " SPP.MPa                   : STANDPIPE PRESSURE",
+            "~ASCII",
+            " 3850.0  120.0  110.0  18.0  14.4  22.0",
+            " 3850.2  125.0  112.0  19.0  18.0  22.5",
+            " 3850.4  -999.25  0.0  0.0   0.0  18.0",
+        ]
+    )
+    las_path = tmp_path / "caspian_test.las"
+    las_path.write_text(las_content, encoding="utf-8")
+
+    loaded, meta = load_drillsense_file_with_metadata(las_path, normalize_si=True)
+    assert meta["file_format"] == "las"
+    assert meta["well_name_from_file"] == "CASPIAN-TEST-01"
+    assert len(loaded) == 3
+    assert pd.api.types.is_datetime64_any_dtype(loaded["timestamp"])
+    assert np.isclose(float(loaded.loc[0, "hole_depth_m"]), 3850.0, atol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "wob_n"]), 120_000.0, atol=1e-2)
+    assert np.isclose(float(loaded.loc[0, "torque_nm"]), 18_000.0, atol=1e-2)
+    assert np.isclose(float(loaded.loc[0, "rop_m_s"]), 14.4 / 3600.0, rtol=1e-4)
+    assert np.isclose(float(loaded.loc[0, "spp_pa"]), 22.0e6, rtol=1e-4)
+    assert np.isnan(loaded.loc[2, "wob_n"])

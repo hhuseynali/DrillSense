@@ -5,6 +5,7 @@ import type {
   LanguageCode,
   ModelKey,
   TranslationsResponse,
+  WellProfileKey,
 } from "@/types/drillsense";
 
 export interface AnalyzeParams {
@@ -14,6 +15,7 @@ export interface AnalyzeParams {
   evalPartition: EvalPartition;
   lang: LanguageCode;
   maxPoints?: number;
+  profileKey?: WellProfileKey;
 }
 
 export async function fetchTranslations(lang: LanguageCode): Promise<TranslationsResponse> {
@@ -48,6 +50,7 @@ export async function fetchAnalyze(params: AnalyzeParams): Promise<AnalyzeRespon
     eval_partition: params.evalPartition,
     lang: params.lang,
     max_points: String(params.maxPoints ?? 1200),
+    profile_key: params.profileKey ?? "standard",
   });
   const res = await fetch(`/api/analyze?${qs.toString()}`, {
     cache: "no-store",
@@ -75,6 +78,7 @@ export async function analyzeCsv(
     eval_partition: params.evalPartition,
     lang: params.lang,
     max_points: String(params.maxPoints ?? 1200),
+    profile_key: params.profileKey ?? "standard",
   });
 
   const res = await fetch(`/api/analyze/csv?${qs.toString()}`, {
@@ -83,7 +87,7 @@ export async function analyzeCsv(
   });
   if (!res.ok) {
     const detail = await extractErrorDetail(res);
-    throw new Error(`CSV upload failed (${res.status}): ${detail}`);
+    throw new Error(`Upload failed (${res.status}): ${detail}`);
   }
   return res.json();
 }
@@ -98,8 +102,12 @@ export async function fetchExperiments(): Promise<ExperimentsResponse> {
   return res.json();
 }
 
-export function triggerCsvDownload(csvContent: string, filename: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+export function triggerTextDownload(
+  content: string,
+  filename: string,
+  mimeType: string
+): void {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -108,4 +116,8 @@ export function triggerCsvDownload(csvContent: string, filename: string): void {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+export function triggerCsvDownload(csvContent: string, filename: string): void {
+  triggerTextDownload(csvContent, filename, "text/csv;charset=utf-8;");
 }

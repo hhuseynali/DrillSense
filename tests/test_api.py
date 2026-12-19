@@ -16,6 +16,8 @@ client = TestClient(app)
 EXPECTED_ANALYZE_KEYS = {
     "source_key",
     "well_name",
+    "profile_key",
+    "ingestion",
     "max_depth_m",
     "drill_median_mse_mpa",
     "model_key",
@@ -96,8 +98,12 @@ def test_analyze_default_endpoint_schema_and_sanitization() -> None:
 
     assert EXPECTED_ANALYZE_KEYS.issubset(data.keys())
     assert data["model_key"] == "exp_c"
+    assert data["profile_key"] == "standard"
     assert data["source_key"] in {"src_cloud", "src_full", "src_demo"}
     assert isinstance(data["well_name"], str) and len(data["well_name"]) > 0
+    assert data["ingestion"]["file_format"] in {"parquet", "synthetic"}
+    assert isinstance(data["ingestion"]["detected_columns"], list)
+    assert len(data["ingestion"]["detected_columns"]) > 0
 
     audit = data["audit"]
     for field in (
@@ -183,6 +189,9 @@ def test_analyze_csv_upload_returns_matching_schema() -> None:
     assert EXPECTED_ANALYZE_KEYS.issubset(data.keys())
     assert data["source_key"] == "src_uploaded"
     assert data["well_name"] == "custom_test_well"
+    assert data["profile_key"] == "standard"
+    assert data["ingestion"]["file_format"] == "csv"
+    assert len(data["ingestion"]["detected_columns"]) > 0
     assert data["model_key"] == "exp_d0"
     assert set(data["telemetry"].keys()) == EXPECTED_TELEMETRY_KEYS
     assert len(data["telemetry"]["timestamp"]) <= 100
@@ -193,6 +202,70 @@ def test_analyze_csv_empty_file_returns_400() -> None:
         "/api/analyze/csv",
         files={"file": ("empty.csv", b"   ", "text/csv")},
     )
+    assert resp.status_code == 400
+
+
+def test_analyze_upload_las_with_caspian_profile() -> None:
+    n = 120
+    rng = np.random.default_rng(11)
+    depths = 3850.0 + np.cumsum(np.full(n, 0.1))
+    wob = rng.normal(130.0, 4.0, size=n)
+    rpm = rng.normal(115.0, 3.0, size=n)
+    torq = 16.0 + 0.04 * wob + rng.normal(0.0, 0.3, size=n)
+    rop = rng.normal(15.0, 1.0, size=n)
+    spp = rng.normal(22.5, 0.4, size=n)
+    torq[95:105] += 12.0
+    rop[95:105] *= 0.25
+
+    lines = [
+        "~Version Information",
+        " VERS.                 2.0 : CWLS LOG ASCII STANDARD - VERSION 2.0",
+        " WRAP.                  NO : ONE LINE PER DEPTH STEP",
+        "~Well Information",
+        " NULL.            -999.25 : NULL VALUE",
+        " WELL.     CASPIAN-TEST-01 : WELL NAME",
+        "~Curve Information",
+        " DEPT.m                    : HOLE DEPTH",
+        " WOB.kN                    : WEIGHT ON BIT",
+        " RPM.RPM                   : ROTARY RPM",
+        " TORQ.kNm                  : SURFACE TORQUE",
+        " ROP.m/h                   : RATE OF PENETRATION",
+        " SPP.MPa                   : STANDPIPE PRESSURE",
+        "~ASCII",
+    ]
+    for i in range(n):
+        lines.append(
+            f" {depths[i]:.2f} {wob[i]:.2f} {rpm[i]:.2f} {torq[i]:.2f} {rop[i]:.2f} {spp[i]:.2f}"
+        )
+    las_bytes = "\n".join(lines).encode("utf-8")
+
+    resp = client.post(
+        "/api/analyze/upload",
+        files={"file": ("caspian_log.las", las_bytes, "text/plain")},
+        data={
+            "profile_key": "caspian_offshore",
+            "model_key": "exp_c",
+            "val_alert_rate": "0.05",
+            "min_consecutive": "3",
+            "eval_partition": "val_and_test",
+            "lang": "az",
+            "max_points": "100",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    _assert_strict_json(data)
+    assert EXPECTED_ANALYZE_KEYS.issubset(data.keys())
+    assert data["source_key"] == "src_uploaded"
+    assert data["well_name"] == "CASPIAN-TEST-01"
+    assert data["profile_key"] == "caspian_offshore"
+    assert data["ingestion"]["file_format"] == "las"
+    assert len(data["ingestion"]["detected_columns"]) >= 6
+    assert isinstance(data["metrics"], dict) and "n_rows" in data["metrics"]
+
+
+def test_analyze_rejects_invalid_profile_key() -> None:
+    resp = client.get("/api/analyze", params={"profile_key": "nonexistent_profile"})
     assert resp.status_code == 400
 
 

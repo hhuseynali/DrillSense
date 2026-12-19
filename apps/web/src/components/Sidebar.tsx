@@ -3,9 +3,9 @@
 import React, { useRef, useState } from "react";
 import { Database, FileSpreadsheet, SlidersHorizontal, UploadCloud, X } from "lucide-react";
 import { DrillSenseCompactIcon, DrillSenseLogo } from "@/components/BrandAssets";
-import { MODEL_KEYS } from "@/lib/constants";
+import { BIT_SIZE_PRESETS, MODEL_KEYS, WELL_PROFILES } from "@/lib/constants";
 import { formatTemplate } from "@/lib/format";
-import type { EvalPartition, ModelKey, NavView, ThemeMode } from "@/types/drillsense";
+import type { EvalPartition, ModelKey, NavView, ThemeMode, WellProfileKey } from "@/types/drillsense";
 
 export interface SidebarNavItem {
   key: NavView;
@@ -26,8 +26,11 @@ interface SidebarProps {
   wellName: string;
   isCustomCsv: boolean;
   uploadedFileName: string | null;
+  fileFormat?: string | null;
   medianDtSec: number | null;
   nRows: number;
+  profileKey: WellProfileKey;
+  onChangeProfileKey: (key: WellProfileKey) => void;
   bitDiamIn: number;
   onChangeBitDiamIn: (val: number) => void;
   onUploadCsv: (file: File) => void;
@@ -57,8 +60,11 @@ export function Sidebar(props: SidebarProps) {
     wellName,
     isCustomCsv,
     uploadedFileName,
+    fileFormat,
     medianDtSec,
     nRows,
+    profileKey,
+    onChangeProfileKey,
     bitDiamIn,
     onChangeBitDiamIn,
     onUploadCsv,
@@ -82,7 +88,14 @@ export function Sidebar(props: SidebarProps) {
   const handleFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const f = files[0];
-    if (f.name.toLowerCase().endsWith(".csv") || f.type.includes("csv")) {
+    const lower = f.name.toLowerCase();
+    if (
+      lower.endsWith(".csv") ||
+      lower.endsWith(".xlsx") ||
+      lower.endsWith(".las") ||
+      f.type.includes("csv") ||
+      f.type.includes("spreadsheetml")
+    ) {
       onUploadCsv(f);
     }
   };
@@ -179,7 +192,7 @@ export function Sidebar(props: SidebarProps) {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".csv,.xlsx,.las,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   className="hidden"
                   onChange={(e) => handleFiles(e.target.files)}
                 />
@@ -204,6 +217,17 @@ export function Sidebar(props: SidebarProps) {
                   <span className="flex items-center gap-1.5 truncate font-medium">
                     <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--ds-accent)" }} />
                     <span className="truncate">{uploadedFileName}</span>
+                    {fileFormat && (
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[9.5px] font-bold uppercase shrink-0"
+                        style={{
+                          backgroundColor: "var(--ds-surface)",
+                          color: "var(--ds-accent)",
+                        }}
+                      >
+                        {fileFormat.toUpperCase()}
+                      </span>
+                    )}
                   </span>
                   <button
                     type="button"
@@ -220,11 +244,38 @@ export function Sidebar(props: SidebarProps) {
                 </div>
               )}
 
-              {/* Bit diameter */}
-              <div className="space-y-1">
-                <label className="block text-[11px] font-medium" style={{ color: "var(--ds-text-muted)" }}>
-                  {t("sb_bit_diam")}
-                </label>
+              {/* Bit diameter + standard presets */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[11px] font-medium" style={{ color: "var(--ds-text-muted)" }}>
+                    {t("sb_bit_presets")}
+                  </label>
+                  <span className="font-mono text-[11px] font-semibold" style={{ color: "var(--ds-accent)" }}>
+                    {(bitDiamIn * 25.4).toFixed(1)} mm
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {BIT_SIZE_PRESETS.map((preset) => {
+                    const active = Math.abs(bitDiamIn - preset.inches) < 0.01;
+                    return (
+                      <button
+                        key={preset.inches}
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => onChangeBitDiamIn(preset.inches)}
+                        title={`${preset.inches}" (${preset.mm} mm)`}
+                        className="ds-theme-transition rounded-lg border px-2 py-1 text-[10.5px] font-mono font-semibold cursor-pointer"
+                        style={{
+                          backgroundColor: active ? "var(--ds-accent)" : "var(--ds-surface-2)",
+                          borderColor: active ? "var(--ds-accent)" : "var(--ds-border)",
+                          color: active ? "var(--ds-accent-text)" : "var(--ds-text-muted)",
+                        }}
+                      >
+                        {preset.inches}&quot;
+                      </button>
+                    );
+                  })}
+                </div>
                 <input
                   type="number"
                   min={3}
@@ -254,6 +305,30 @@ export function Sidebar(props: SidebarProps) {
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: "var(--ds-peach)" }} />
                 <span>{t("sb_model_hdr")}</span>
+              </div>
+
+              {/* Well Profile selector */}
+              <div className="space-y-1">
+                <label className="block text-[11px] font-medium" style={{ color: "var(--ds-text-muted)" }}>
+                  {t("sb_profile_lbl")}
+                </label>
+                <select
+                  value={profileKey}
+                  disabled={isLoading}
+                  onChange={(e) => onChangeProfileKey(e.target.value as WellProfileKey)}
+                  className="ds-theme-transition w-full rounded-xl border px-2.5 py-2 text-xs font-medium focus:outline-none cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--ds-surface-2)",
+                    borderColor: "var(--ds-border)",
+                    color: "var(--ds-text)",
+                  }}
+                >
+                  {WELL_PROFILES.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {t(p.labelKey)}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Model selector */}
@@ -371,17 +446,19 @@ export function Sidebar(props: SidebarProps) {
           }}
         >
           <p className="text-xs font-bold truncate" style={{ color: "var(--ds-text)" }}>
-            {isCustomCsv
+            {(isCustomCsv
               ? formatTemplate(t("sb_well_meta_custom_1"), { name: wellName })
-              : t("sb_well_meta_1").replace(/\*\*/g, "")}
+              : t("sb_well_meta_1")
+            ).replace(/\*\*/g, "")}
           </p>
           <p className="text-[11px] leading-snug" style={{ color: "var(--ds-text-muted)" }}>
-            {isCustomCsv
+            {(isCustomCsv
               ? formatTemplate(t("sb_well_meta_custom_2"), {
                   dt: dtDisplay,
                   rows: nRows.toLocaleString("en-US"),
                 })
-              : t("sb_well_meta_2").replace(/\*\*/g, "")}
+              : t("sb_well_meta_2")
+            ).replace(/\*\*/g, "")}
           </p>
           <div
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-bold"
@@ -394,7 +471,11 @@ export function Sidebar(props: SidebarProps) {
               className="ds-live-dot h-1.5 w-1.5 rounded-full"
               style={{ backgroundColor: "var(--ds-accent-text)" }}
             />
-            <span>{isCustomCsv ? "Custom CSV Active" : "SI / UTC • Live"}</span>
+            <span>
+              {isCustomCsv
+                ? `${(fileFormat ?? "CSV").toUpperCase()} • Active`
+                : "SI / UTC • Live"}
+            </span>
           </div>
         </div>
       )}

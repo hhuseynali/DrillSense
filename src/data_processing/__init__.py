@@ -13,6 +13,7 @@ from src.data_processing.loader import (
     convert_csv_to_parquet,
     inspect_csv_columns,
     load_drillsense_csv,
+    load_drillsense_file_with_metadata,
     load_drillsense_parquet,
     resolve_pason_column_map,
 )
@@ -74,6 +75,7 @@ __all__ = [
     "klbf_to_n",
     "lbf_to_n",
     "load_drillsense_csv",
+    "load_drillsense_file_with_metadata",
     "load_drillsense_parquet",
     "normalize_dataframe_to_si",
     "pa_to_mpa",

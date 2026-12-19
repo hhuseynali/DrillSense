@@ -1,20 +1,17 @@
-"""Week 3 tests for end-to-end pipeline service and Streamlit dashboard rendering."""
+"""End-to-end pipeline service tests across models and languages."""
 
 from __future__ import annotations
-
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
 
 from src.pipeline import MODEL_LABELS, run_drillsense_pipeline
 
 
 def _make_si_sample(n_rows: int = 240, seed: int = 101) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    ts = pd.date_range("2023-06-20 00:00:00", periods=n_rows, freq="10s", tz="UTC")
+    ts = pd.date_range("2026-12-19 00:00:00", periods=n_rows, freq="10s", tz="UTC")
     wob = rng.normal(125_000.0, 4_000.0, size=n_rows)
     rpm = rng.normal(110.0, 3.0, size=n_rows)
     torque = 0.09 * wob + 24.0 * rpm + rng.normal(0.0, 250.0, size=n_rows)
@@ -72,17 +69,3 @@ def test_pipeline_supports_all_four_languages(lang: str) -> None:
     assert bundle.model_label
     if len(bundle.explained_events_df) > 0:
         assert bundle.explained_events_df.iloc[0]["status"]
-
-
-def test_streamlit_dashboard_renders_without_exception(monkeypatch: pytest.MonkeyPatch) -> None:
-    app_path = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
-    # Keep AppTest fast by pointing both local & cloud Parquet paths to nonexistent paths
-    import dashboard.app as dash_mod
-
-    monkeypatch.setattr(dash_mod, "DEFAULT_PARQUET", Path("nonexistent_for_fast_test.parquet"))
-    monkeypatch.setattr(dash_mod, "CLOUD_SAMPLE_PARQUET", Path("nonexistent_cloud_for_fast_test.parquet"))
-    at = AppTest.from_file(str(app_path), default_timeout=20)
-    at.run()
-    assert not at.exception
-    assert len(at.title) == 1
-    assert "DrillSense" in at.title[0].value

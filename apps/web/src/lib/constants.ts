@@ -1,4 +1,24 @@
-import type { LanguageCode, ModelKey } from "@/types/drillsense";
+import type { LanguageCode, ModelKey, WellProfileKey } from "@/types/drillsense";
+
+export const WELL_PROFILES: {
+  key: WellProfileKey;
+  labelKey: string;
+  defaultBitIn: number;
+  defaultValRate: number;
+  defaultMinCons: number;
+}[] = [
+  { key: "standard", labelKey: "prof_standard", defaultBitIn: 8.75, defaultValRate: 0.05, defaultMinCons: 3 },
+  { key: "caspian_offshore", labelKey: "prof_caspian", defaultBitIn: 8.5, defaultValRate: 0.04, defaultMinCons: 3 },
+  { key: "onshore_az", labelKey: "prof_onshore", defaultBitIn: 8.5, defaultValRate: 0.05, defaultMinCons: 3 },
+];
+
+export const BIT_SIZE_PRESETS: { inches: number; mm: string }[] = [
+  { inches: 17.5, mm: "444.5" },
+  { inches: 12.25, mm: "311.2" },
+  { inches: 8.75, mm: "222.3" },
+  { inches: 8.5, mm: "215.9" },
+  { inches: 6.0, mm: "152.4" },
+];
 
 export const STATE_COLORS: Record<string, string> = {
   drilling: "#9DE47C",
@@ -37,9 +57,9 @@ export const FALLBACK_STATE_LABELS: Record<string, string> = {
 export const FALLBACK_UI: Record<string, string> = {
   hero_title: "DrillSense — Drilling anomaly analytics dashboard",
   hero_caption:
-    "Research prototype combining SI-normalized surface telemetry, operational-state conditioning, Teale (1965) surface MSE proxy, and unsupervised machine learning. Not a real-time rig control system.",
+    "Physics-informed drilling dysfunction detection combining SI-normalized surface telemetry, operational-state conditioning, Teale (1965) surface MSE proxy, and unsupervised ML.",
   badge_si: "SI / UTC",
-  badge_proto: "Research prototype",
+  badge_proto: "Physics-Informed AI",
   well_summary_title: "Well telemetry snapshot",
   max_depth_lbl: "Max measured depth",
   med_mse_lbl: "Active drilling median MSE",
@@ -55,8 +75,8 @@ export const FALLBACK_UI: Record<string, string> = {
   sb_well_meta_custom_1: "Well / File: {name}",
   sb_well_meta_custom_2: "Cadence: {dt} s · Rows: {rows}",
   sb_data_hdr: "Data source",
-  sb_upload: "Upload Pason CSV (optional)",
-  sb_upload_help: "Leave empty to use the processed Utah FORGE Well 16B(78)-32 dataset.",
+  sb_upload: "Upload well data (.csv, .xlsx, .las)",
+  sb_upload_help: "Supports CSV, Excel (.xlsx), and LAS 2.0. Metric/SI and AZ/RU/EN headers are auto-detected.",
   sb_scope: "Dataset scope",
   scope_150k: "Recent 150k rows",
   scope_full: "Full log",
@@ -71,11 +91,11 @@ export const FALLBACK_UI: Record<string, string> = {
   sb_val_help: "Alert threshold is calibrated strictly on the chronological validation split.",
   sb_persist: "Persistence filter (min samples)",
   sb_persist_help: "Suppresses 1–2 sample blips; 3 samples = 30 s at 10-s cadence.",
-  sb_footer: "Optimized with Parquet streaming & Next.js on Vercel.",
+  sb_footer: "Next.js + FastAPI · Vercel · SI/UTC",
   nav_overview: "Overview & timeline",
   nav_replay: "Replay mode",
   nav_alerts: "Explainable alerts & export",
-  nav_experiments: "Experiments & data audit",
+  nav_experiments: "Data audit & benchmarks",
   kpi_samples: "Evaluated samples",
   kpi_alerts: "Persistent alerts",
   kpi_drill_alerts: "Active drilling alerts",
@@ -155,7 +175,7 @@ export const FALLBACK_UI: Record<string, string> = {
   lbl_evidence: "Evidence",
   lbl_interp: "Interpretation",
   lbl_context: "Inspection context",
-  exp_hdr: "Week 2 experiment results (Experiments A–D)",
+  exp_hdr: "Data audit & model benchmarks",
   exp_full_hdr: "Full campaign Test split",
   exp_full_cap: "112,036 rows — false-alarm persistence across post-TD non-drilling operations",
   exp_pre_hdr: "Pre-TD active drilling campaign Test split",
@@ -163,8 +183,20 @@ export const FALLBACK_UI: Record<string, string> = {
   exp_rob_hdr: "Controlled synthetic fault robustness (explicitly synthetic)",
   audit_hdr: "Live dataset quality audit",
   none_val: "N/A",
-  src_uploaded: "Uploaded Pason CSV",
+  src_uploaded: "Uploaded well file",
   src_full: "Utah FORGE 16B(78)-32 (full log)",
   src_cloud: "Utah FORGE 16B(78)-32 (sample)",
   src_demo: "Fallback synthetic demo sample",
+  search_placeholder: "Search telemetry, events, or states...",
+  sb_profile_lbl: "Well profile & thresholds",
+  prof_standard: "Standard (general)",
+  prof_caspian: "Caspian Offshore (deep well)",
+  prof_onshore: "Azerbaijan Onshore",
+  sb_bit_presets: "Bit diameter (standard / mm)",
+  mapping_hdr: "Detected columns & unit mapping",
+  mapping_unmapped: "Unmapped columns",
+  dl_report_html: "Engineering report — HTML",
+  dl_report_pdf: "Print / Save as PDF",
+  hist_bench_toggle: "Show historical model benchmarks (Utah FORGE)",
+  filtered_badge: "Filter active: {shown} / {total}",
 };

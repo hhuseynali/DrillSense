@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from "lucide-react";
+import { Check, ChevronDown, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from "lucide-react";
 import { FlagSvg } from "@/components/BrandAssets";
 import { LANGUAGE_OPTIONS } from "@/lib/constants";
 import type { LanguageCode, ThemeMode } from "@/types/drillsense";
@@ -46,10 +46,10 @@ export function TopBar({
       if (e.key === "Escape") setLangOpen(false);
     }
     document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleEscape, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("keydown", handleEscape, true);
     };
   }, []);
 
@@ -105,10 +105,26 @@ export function TopBar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && searchQuery) {
+                onSearchChange?.("");
+              }
+            }}
             placeholder={searchPlaceholder}
             className="w-full bg-transparent text-xs outline-none placeholder:opacity-70"
             style={{ color: "var(--ds-text)" }}
           />
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSearchChange?.("")}
+              className="rounded p-0.5 hover:opacity-80 cursor-pointer shrink-0"
+              style={{ color: "var(--ds-text-muted)" }}
+              aria-label="Clear search"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
           <Search className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--ds-text-muted)" }} />
         </div>
       </div>

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Download, FileWarning, Wrench, Activity } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, Download, FileCode2, FileWarning, Printer, Search, Wrench, X } from "lucide-react";
 import { SemanticBadge } from "@/components/SemanticBadge";
 import { triggerCsvDownload } from "@/lib/api";
 import { formatTemplate } from "@/lib/format";
+import { downloadHtmlReport, printPdfReport } from "@/lib/reportExport";
 import type { AnalyzeResponse, LanguageCode } from "@/types/drillsense";
 
 interface AlertsViewProps {
@@ -12,6 +13,7 @@ interface AlertsViewProps {
   lang: LanguageCode;
   stateLabels: Record<string, string>;
   searchQuery?: string;
+  onSearchChange?: (q: string) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
@@ -29,7 +31,7 @@ function buildFallbackEventsCsv(events: AnalyzeResponse["explained_events"]): st
   return lines.join("\n");
 }
 
-export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: AlertsViewProps) {
+export function AlertsView({ data, lang, stateLabels, searchQuery = "", onSearchChange, t }: AlertsViewProps) {
   const events = data.explained_events ?? [];
   const availStates = useMemo(
     () => Array.from(new Set(events.map((e) => String(e.operational_state)))).sort(),
@@ -63,18 +65,24 @@ export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: Ale
   };
 
   const flaggedCount = Number(data.metrics?.n_alerts ?? 0);
+  const safeStem =
+    (data.well_name || "drillsense")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 48) || "drillsense";
 
   const handleDownloadFlagged = () => {
     const csv = data.flagged_rows_csv ?? "";
     if (csv) {
-      triggerCsvDownload(csv, `drillsense_${data.model_key}_${lang}_flagged_rows.csv`);
+      triggerCsvDownload(csv, `drillsense_${safeStem}_${data.model_key}_${lang}_flagged_rows.csv`);
     }
   };
 
   const handleDownloadEvents = () => {
-    const csv = data.explained_events_csv || buildFallbackEventsCsv(events);
+    const csv = buildFallbackEventsCsv(filtered);
     if (csv) {
-      triggerCsvDownload(csv, `drillsense_${data.model_key}_${lang}_explained_events.csv`);
+      triggerCsvDownload(csv, `drillsense_${safeStem}_${data.model_key}_${lang}_explained_events.csv`);
     }
   };
 
@@ -85,38 +93,110 @@ export function AlertsView({ data, lang, stateLabels, searchQuery = "", t }: Ale
           <CheckCircle2 className="h-5 w-5" style={{ color: "var(--ds-accent)" }} />
           <span>{t("alerts_hdr")}</span>
         </h2>
+        {filtered.length !== events.length && (
+          <span
+            className="rounded-full border px-3 py-1 text-xs font-semibold font-mono"
+            style={{
+              backgroundColor: "var(--ds-accent-soft)",
+              borderColor: "var(--ds-border-strong)",
+              color: "var(--ds-accent)",
+            }}
+          >
+            {formatTemplate(t("filtered_badge"), { shown: filtered.length, total: events.length })}
+          </span>
+        )}
       </div>
 
-      {/* CSV Download Buttons */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Compact Mobile Search Input */}
+      {onSearchChange && (
+        <div
+          className="ds-theme-transition flex sm:hidden items-center gap-2 rounded-xl border px-3 py-2"
+          style={{
+            backgroundColor: "var(--ds-surface)",
+            borderColor: "var(--ds-border)",
+          }}
+        >
+          <Search className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--ds-text-muted)" }} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={t("search_placeholder")}
+            className="w-full bg-transparent text-xs outline-none"
+            style={{ color: "var(--ds-text)" }}
+          />
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              className="rounded p-0.5 cursor-pointer"
+              style={{ color: "var(--ds-text-muted)" }}
+              aria-label="Clear search"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 4-Button Export Toolbar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <button
           type="button"
           onClick={handleDownloadFlagged}
           disabled={!data.flagged_rows_csv}
-          className="ds-theme-transition flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold hover:-translate-y-0.5 disabled:opacity-50 cursor-pointer"
+          className="ds-theme-transition flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold hover:-translate-y-0.5 disabled:opacity-50 cursor-pointer"
           style={{
             backgroundColor: "var(--ds-surface)",
             borderColor: "var(--ds-border-strong)",
             color: "var(--ds-text)",
           }}
         >
-          <Download className="h-4 w-4" style={{ color: "var(--ds-accent)" }} />
-          <span>{formatTemplate(t("dl_rows"), { n: flaggedCount.toLocaleString("en-US") })}</span>
+          <Download className="h-4 w-4 shrink-0" style={{ color: "var(--ds-accent)" }} />
+          <span className="truncate">{formatTemplate(t("dl_rows"), { n: flaggedCount.toLocaleString("en-US") })}</span>
         </button>
 
         <button
           type="button"
           onClick={handleDownloadEvents}
-          disabled={events.length === 0}
-          className="ds-theme-transition flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold hover:-translate-y-0.5 disabled:opacity-50 cursor-pointer"
+          disabled={filtered.length === 0}
+          className="ds-theme-transition flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold hover:-translate-y-0.5 disabled:opacity-50 cursor-pointer"
           style={{
             backgroundColor: "var(--ds-surface)",
             borderColor: "var(--ds-border-strong)",
             color: "var(--ds-text)",
           }}
         >
-          <Download className="h-4 w-4" style={{ color: "var(--ds-peach)" }} />
-          <span>{formatTemplate(t("dl_events"), { n: events.length.toLocaleString("en-US") })}</span>
+          <Download className="h-4 w-4 shrink-0" style={{ color: "var(--ds-peach)" }} />
+          <span className="truncate">{formatTemplate(t("dl_events"), { n: filtered.length.toLocaleString("en-US") })}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => downloadHtmlReport(data, stateLabels, filtered, lang, t)}
+          className="ds-theme-transition flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold hover:-translate-y-0.5 cursor-pointer"
+          style={{
+            backgroundColor: "var(--ds-surface)",
+            borderColor: "var(--ds-border-strong)",
+            color: "var(--ds-text)",
+          }}
+        >
+          <FileCode2 className="h-4 w-4 shrink-0" style={{ color: "var(--ds-accent)" }} />
+          <span className="truncate">{t("dl_report_html")}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => printPdfReport(data, stateLabels, filtered, lang, t)}
+          className="ds-theme-transition flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold hover:-translate-y-0.5 cursor-pointer"
+          style={{
+            backgroundColor: "var(--ds-surface)",
+            borderColor: "var(--ds-border-strong)",
+            color: "var(--ds-text)",
+          }}
+        >
+          <Printer className="h-4 w-4 shrink-0" style={{ color: "var(--ds-peach)" }} />
+          <span className="truncate">{t("dl_report_pdf")}</span>
         </button>
       </div>
 
