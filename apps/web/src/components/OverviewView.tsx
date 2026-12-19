@@ -101,9 +101,9 @@ function ConcentricStateGauge({
 
         <text
           x={cx}
-          y={cy - 2}
+          y={cy + 4}
           textAnchor="middle"
-          fontSize="26"
+          fontSize="24"
           fontWeight="800"
           fill="var(--ds-text)"
           fontFamily="var(--font-sans)"
@@ -112,10 +112,11 @@ function ConcentricStateGauge({
         </text>
         <text
           x={cx}
-          y={cy + 18}
+          y={cy + 20}
           textAnchor="middle"
-          fontSize="11"
-          fontWeight="500"
+          fontSize="9.5"
+          fontWeight="600"
+          letterSpacing="0.06em"
           fill="var(--ds-text-muted)"
           fontFamily="var(--font-sans)"
         >
@@ -301,12 +302,21 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
                   }}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-[11.5px] font-medium leading-tight" style={{ color: "var(--ds-text-muted)" }}>
-                        {kpi.label}
+                    <p
+                      className="text-[11.5px] font-medium leading-snug line-clamp-2 min-h-[2.1em]"
+                      style={{ color: "var(--ds-text-muted)" }}
+                    >
+                      {kpi.label}
+                    </p>
+                    <div className="mt-1.5 flex items-baseline justify-between gap-1.5 flex-wrap">
+                      <p
+                        className="text-[24px] leading-none font-extrabold tracking-tight font-mono"
+                        style={{ color: "var(--ds-text)" }}
+                      >
+                        {kpi.value}
                       </p>
                       <span
-                        className="inline-flex items-center gap-0.5 text-[11px] font-bold font-mono shrink-0"
+                        className="inline-flex items-center gap-0.5 text-[10.5px] font-bold font-mono shrink-0"
                         style={{ color: deltaColor }}
                       >
                         <span>{kpi.delta}</span>
@@ -317,12 +327,6 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
                         )}
                       </span>
                     </div>
-                    <p
-                      className="mt-1.5 text-[26px] leading-none font-extrabold tracking-tight font-mono"
-                      style={{ color: "var(--ds-text)" }}
-                    >
-                      {kpi.value}
-                    </p>
                     <p className="mt-1.5 text-[10.5px] font-medium truncate" style={{ color: "var(--ds-text-subtle)" }}>
                       {kpi.sub}
                     </p>
@@ -431,18 +435,21 @@ export function OverviewView({ data, points, stateLabels, theme, t }: OverviewVi
         <div className="xl:col-span-4 space-y-5">
           {/* 1. Concentric Radial Gauge Card */}
           <div
-            className="ds-theme-transition rounded-2xl border p-5"
+            className="ds-theme-transition rounded-2xl border p-5 space-y-2"
             style={{
               backgroundColor: "var(--ds-surface)",
               borderColor: "var(--ds-border)",
             }}
           >
+            <h3 className="text-sm font-bold" style={{ color: "var(--ds-text)" }}>
+              {t("kpi_samples")}
+            </h3>
             <ConcentricStateGauge
               totalSamples={Number(m.n_rows ?? 0)}
               states={descendingStates}
               palette={ringPalette}
               trackColor={isLight ? "rgba(18, 19, 22, 0.06)" : "rgba(255, 255, 255, 0.06)"}
-              subtitle={t("kpi_samples")}
+              subtitle={data.model_key.toUpperCase()}
             />
           </div>
 
